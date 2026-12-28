@@ -3,8 +3,8 @@
  * 정면 viewBox 0 0 120 120, 바닥 y≈107 — 지금 그림과 같은 틀이라 나중에 갈아 끼우기 쉽다.
  * 리그: 몸·얼굴 틀은 다섯 종이 같고 귀·무늬·손발·꼬리만 다르다. 팔은 어깨를 축으로 각도만 바뀐다.
  */
-import { useMemo } from 'react';
 import { bakeFur, mix, rgb, smooth, type FurSpec, type RGB } from '../components/hamster/fur';
+import { COLORS } from '../domain/customization';
 import type { Species } from '../domain/types';
 
 type Pose = { name: string; l: number; r: number; eyes?: 'open' | 'happy' | 'shock' | 'closed'; mouth?: 'w' | 'open' | 'o' | 'line'; tilt?: number; bob?: number; prop?: 'laptop' | 'cup' };
@@ -19,6 +19,8 @@ const POSES: Pose[] = [
 ];
 
 interface Look {
+  /** 굽기 저장 이름 (종 + 색) */
+  id?: string;
   sp: Species;
   name: string;
   /** 몸 / 정수리·등 / 배·주둥이 / 그늘 / 외곽선 */
@@ -42,6 +44,32 @@ const LOOKS: Look[] = [
   { sp: 'cat', name: '샴고양이', gold: '#fff2e0', deep: '#fce8d0', cream: '#fffaf3', shade: '#d3a882', paleShade: '#ecc6a2', ink: '#80594a', ear: '#96694f', earIn: '#f3b3ab', paw: '#a47860', foot: '#a47860' },
   { sp: 'lop', name: '롭이어', gold: '#f3d0ae', deep: '#e8b993', cream: '#fff6ea', shade: '#c18c64', ink: '#8a5c48', ear: '#c4906c', earIn: '#ffc4bf', paw: '#fbe6cf', foot: '#f8dcbf' },
 ];
+
+const hex = (c: RGB) => `#${c.map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('')}`;
+/** 꾸미기에서 고른 털 색을 종의 무늬 자리에 맞춰 입힌다 (무늬 위치는 그대로, 색만 바뀐다) */
+export function tint(v: Look, color: (typeof COLORS)[number]): Look {
+  const c = { body: rgb(color.body), shade: rgb(color.shade), cream: rgb(color.cream), ear: rgb(color.ear), line: rgb(color.line) };
+  const cat = v.sp === 'cat';
+  const body = cat ? mix(c.cream, c.body, 0.16) : c.body;
+  // 진한 무늬(샴 포인트·오목눈이 날개·늘어진 귀): 털 색과 같은 계열의 짙은 색
+  const point = cat ? mix(c.line, c.ear, 0.45) : v.sp === 'bird' ? mix(c.ear, c.line, 0.45) : c.ear;
+  const own = v.sp === 'hamster';
+  const paw = cat ? mix(point, [255, 235, 220], 0.12) : v.sp === 'rabbit' || v.sp === 'lop' ? mix(body, c.cream, 0.7) : rgb(v.paw);
+  return {
+    ...v,
+    id: `${v.sp}-${color.id}`,
+    name: color.label,
+    gold: hex(body),
+    deep: hex(mix(body, c.shade, 0.32)),
+    cream: hex(c.cream),
+    shade: hex(mix(c.shade, c.line, 0.3)),
+    paleShade: hex(mix(c.shade, c.cream, 0.12)),
+    ink: hex(mix(c.line, [116, 80, 66], 0.5)),
+    ear: hex(own || v.sp === 'cat' || v.sp === 'bird' || v.sp === 'lop' ? point : mix(body, c.shade, 0.25)),
+    paw: hex(paw),
+    foot: hex(own || v.sp === 'bird' ? rgb(v.foot) : paw),
+  };
+}
 
 const MOCHI = 'M60 25 C85 25 100 41 102 67 C104 93 91 107 60 107 C29 107 16 93 18 67 C20 41 35 25 60 25Z';
 const MOCHI_S = 'M52 92 C32 92 23 82 23 63 C24 40 41 26 65 26 C92 26 112 41 114 63 C115 82 106 92 86 92Z';
@@ -184,13 +212,18 @@ function specs(v: Look) {
 type Part = { href: string; box: FurSpec['box'] };
 type Baked = Record<'body' | 'side' | 'arm' | 'tail', Part> & { ear: Part | null; earNear: Part | null };
 const cache = new Map<string, Baked>();
+/** 부위마다 처음 쓸 때 한 번만 굽는다 */
 function baked(v: Look): Baked {
-  const hit = cache.get(v.sp);
+  const id = v.id ?? v.sp;
+  const hit = cache.get(id);
   if (hit) return hit;
   const s = specs(v);
-  const f = (x: FurSpec) => ({ href: bakeFur(x, 5.5), box: x.box });
-  const b: Baked = { body: f(s.body), side: f(s.side), arm: f(s.arm), tail: f(s.tail), ear: s.ear && f(s.ear), earNear: s.earNear && f(s.earNear) };
-  cache.set(v.sp, b);
+  const done: Partial<Record<keyof Baked, Part | null>> = {};
+  const b = {} as Baked;
+  (Object.keys(s) as (keyof Baked)[]).forEach((k) =>
+    Object.defineProperty(b, k, { get: () => (k in done ? done[k] : (done[k] = s[k] && { href: bakeFur(s[k], 5.5), box: s[k].box })) }),
+  );
+  cache.set(id, b);
   return b;
 }
 
@@ -357,13 +390,20 @@ export function NewHamsterSide({ v, step }: { v: Look; step: number }) {
 }
 
 export function NewCharSheet() {
-  useMemo(() => LOOKS.forEach(baked), []);
   const cell = (w: number, h: number, node: React.ReactNode, label?: string, key?: React.Key) => (
     <figure key={key} style={{ margin: 0, width: w, textAlign: 'center', fontSize: 13 }}>
       <div style={{ width: w, height: h }}>{node}</div>
       {label}
     </figure>
   );
+  // ?gallery&newchar&colors=cat — 털 색 6가지
+  const only = LOOKS.find((v) => v.sp === new URLSearchParams(location.search).get('colors'));
+  if (only)
+    return (
+      <div style={{ padding: 8, background: '#faf6ef', width: 1180, display: 'flex', gap: 4, alignItems: 'flex-end' }}>
+        {COLORS.map((c) => cell(192, 192, <NewHamster v={tint(only, c)} p={POSES[0]} />, c.label, c.id))}
+      </div>
+    );
   return (
     <div style={{ padding: 16, background: '#faf6ef', width: 1180, fontFamily: 'sans-serif' }}>
       <div style={{ display: 'flex', gap: 4, alignItems: 'flex-end' }}>
