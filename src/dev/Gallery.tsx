@@ -11,6 +11,7 @@ import { GACHA_EVENTS, HOLIDAY_EVENTS } from '../domain/gacha';
 import { OfficeRoom } from '../components/OfficeRoom';
 import { RARE_BEHAVIORS } from '../domain/rare';
 import { MedalSheet } from './MedalSheet';
+import { NewCharSheet } from './NewChar';
 import { Habitat } from '../components/habitat/Habitat';
 import { HOUSE_LEVELS } from '../components/habitat/House';
 import { ClockOutModal } from '../components/Modals';
@@ -29,6 +30,7 @@ export function Gallery() {
   if (params.has('cards')) return <CardSheet />;
   if (params.has('gear')) return <GearSheet />;
   if (params.has('newseason')) return <NewSeasonSheet />;
+  if (params.has('newchar')) return <NewCharSheet />;
   if (params.has('diary')) return <DiaryPreview />;
   // ?gallery&house — 집 꾸미기 9단계
   if (params.has('house')) {
