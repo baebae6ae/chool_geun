@@ -17,6 +17,8 @@ export interface FurSpec {
   color: (x: number, y: number) => RGB;
   shade: RGB;
   light: RGB;
+  /** 크림·흰 털의 그늘 색 (기본은 따뜻한 살구색) */
+  paleShade?: RGB;
   /** 털이 눕는 방향 (라디안) */
   flow: (x: number, y: number) => number;
   /** 털 길이 */
@@ -155,7 +157,7 @@ export function bakeFur(spec: FurSpec, scale = 5): string {
     const base = spec.color(x, y);
     // 크림색 털은 그늘도 따뜻하고 옅게 (회색으로 죽지 않게)
     const pale = smooth(120, 215, base[2]);
-    const dark = mix(base, mix(spec.shade, [226, 160, 112], pale), 0.72 - pale * 0.14);
+    const dark = mix(base, mix(spec.shade, spec.paleShade ?? [226, 160, 112], pale), 0.72 - pale * 0.14);
     const c = mix(dark, base, smooth(-0.25, 0.55, l));
     return mix(c, spec.light, smooth(0.62, 1, l) * 0.34);
   };
