@@ -43,6 +43,8 @@ export interface FurPalette {
 }
 
 export const COLORS: (CatalogItem<HamsterColor> & FurPalette)[] = [
+  // 타고난 색은 종마다 달라서 실제 색은 components/hamster/looks.ts에 있다
+  { id: 'natural', label: '타고난 색', emoji: '🌱', unlock: d, body: '#ffcf9c', light: '#ffe3c2', shade: '#f0a06c', cream: '#fff7ec', ear: '#b07a52', line: '#a85f26' },
   { id: 'golden', label: '골든', emoji: '🟠', unlock: d, body: '#ffcf9c', light: '#ffe3c2', shade: '#f0a06c', cream: '#fff7ec', ear: '#b07a52', line: '#a85f26' },
   { id: 'white', label: '화이트', emoji: '⚪', unlock: d, body: '#ffffff', light: '#ffffff', shade: '#e4ddd4', cream: '#ffffff', ear: '#cdc8c2', line: '#b3a28c' },
   { id: 'gray', label: '그레이', emoji: '🩶', unlock: { kind: 'completed', n: 3 }, body: '#d8d4cf', light: '#e8e5e1', shade: '#aaa39b', cream: '#f7f5f2', ear: '#aaa49f', line: '#6d665f' },
@@ -120,7 +122,7 @@ export function sanitizeCustom(c: Partial<Customization> | undefined): Customiza
   return {
     ...m,
     species: ok(SPECIES, m.species ?? 'hamster', 'hamster'),
-    color: ok(COLORS, m.color, 'golden'),
+    color: ok(COLORS, m.color, 'natural'),
     hat: ok(HATS, m.hat, 'none'),
     outfit: ok(OUTFITS, m.outfit, 'none'),
     hand: ok(HANDS, m.hand, 'none'),
@@ -169,7 +171,7 @@ export const GLASSES_UNLOCK: Unlock = { kind: 'collected', n: 3 };
 
 export const DEFAULT_CUSTOM: Customization = {
   species: 'hamster',
-  color: 'golden',
+  color: 'natural',
   glasses: false,
   hat: 'none',
   outfit: 'tie',

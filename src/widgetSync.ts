@@ -34,7 +34,7 @@ const POSE: Record<WidgetPose, { pose: Pose; tired?: boolean }> = {
 };
 
 const IMG_KEY = 'hamster-widget-img';
-const IMG_VERSION = 2;
+const IMG_VERSION = 3;
 
 async function renderImages(custom: Customization): Promise<Record<string, string>> {
   const { posePng } = await import('./shareCard');

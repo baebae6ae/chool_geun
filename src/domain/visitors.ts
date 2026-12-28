@@ -3,7 +3,7 @@ import { SPECIES } from './customization';
 import type { AppState, HamsterColor, Species } from './types';
 
 /** 손님으로 올 때 입는 털 색 (내 꾸미기와 상관없이 늘 같은 모습) */
-export const VISITOR_COLOR: Record<Species, HamsterColor> = { hamster: 'golden', rabbit: 'white', bird: 'white', cat: 'cream', lop: 'cream' };
+export const VISITOR_COLOR: Record<Species, HamsterColor> = { hamster: 'natural', rabbit: 'natural', bird: 'natural', cat: 'natural', lop: 'natural' };
 
 /** 한 번의 할 일이 끝날 때마다 손님이 올 확률. 대략 한두 시간에 한 번꼴 */
 export const VISIT_CHANCE = 0.012;

@@ -297,7 +297,7 @@ function Dream({ me }: { me: Customization }) {
   );
 }
 
-const BOSS_COLOR: Record<string, HamsterColor> = { cat: 'cream', hamster: 'golden', bird: 'white', rabbit: 'gray' };
+const BOSS_COLOR: Record<string, HamsterColor> = { cat: 'natural', hamster: 'golden', bird: 'natural', rabbit: 'gray' };
 
 /** 현실 복귀 엔딩 5종 */
 function Ending({ me, id, reality }: { me: Customization; id: EndingId; reality: string }) {

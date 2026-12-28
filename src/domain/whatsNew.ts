@@ -13,6 +13,13 @@ export interface NewsItem {
 
 export const NEWS: { version: number; items: NewsItem[] }[] = [
   {
+    version: 8,
+    items: [
+      { icon: '🐹', text: '친구들 털이 복슬복슬해졌어요. 다섯 마리 전부, 모든 자세를 새로 그렸어요' },
+      { icon: '🌱', text: "꾸미기 털 색상에 '타고난 색'이 생겼어요" },
+    ],
+  },
+  {
     version: 7,
     items: [
       { icon: '🚪', text: '퇴근하면 「오늘의 퇴근 탈출」! 미니어처 사무실에서 종이 인형 햄찌가 매일 다른 방법으로 탈출해요 (6편)' },

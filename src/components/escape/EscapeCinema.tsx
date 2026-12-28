@@ -7,7 +7,7 @@ import type { Customization } from '../../domain/types';
 import type { FrontAction } from '../hamster/HamsterSprite';
 import { DEFAULT_CUSTOM } from '../../domain/customization';
 import type { EscapeId } from '../../domain/escape';
-import { hamsterSvg, loadImage } from '../../shareCard';
+import { hamsterImage } from '../../shareCard';
 import { useBackHandler } from '../../backStack';
 import { playCues } from '../payday/paydaySfx';
 import { buildDoor, buildOffice, BOSS_AT, HAM_START, paperTexture, Stage, Standee, Voxels, type PaperTex } from './stage';
@@ -26,9 +26,7 @@ const BOSS: Customization = { ...DEFAULT_CUSTOM, species: 'cat', color: 'gray', 
 async function textures(custom: Customization): Promise<Record<string, PaperTex>> {
   const out: Record<string, PaperTex> = {};
   const one = async (key: string, c: Customization, action: FrontAction) => {
-    const svg = hamsterSvg(c, { pose: 'front', action }, 480);
-    const img = await loadImage(`data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`);
-    out[key] = paperTexture(img);
+    out[key] = paperTexture(await hamsterImage(c, { pose: 'front', action }, 480));
   };
   await Promise.all([...HAM_POSES.map((a) => one(`h:${a}`, custom, a)), ...BOSS_POSES.map((a) => one(`b:${a}`, BOSS, a))]);
   return out;

@@ -113,7 +113,7 @@
 .shorts .actor.burst { z-index: 10; transform: scale(1.35) translateY(-8%); transition: transform 0.25s cubic-bezier(.2,1.6,.4,1); }
 .shorts .actor-tag { position: absolute; left: 50%; bottom: -16%; translate: -50% 0; transform-origin: 50% 0; padding: 1px 8px; border-radius: 6px; background: #2d2018; color: #ffd23c; font-size: 0.6rem; font-weight: 900; white-space: nowrap; rotate: -3deg; z-index: 5; }
 .shorts .mark-gloom .actor-flip { filter: brightness(0.85) saturate(0.6); }
-.shorts .desk { position: absolute; left: -12%; right: -12%; bottom: -8%; z-index: 3; }
+.shorts .desk { position: absolute; left: -12%; right: -12%; bottom: -16%; z-index: 3; }
 .shorts .desk svg { display: block; width: 100%; }
 
 /* 만화 기호 */

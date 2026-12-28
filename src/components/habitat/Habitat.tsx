@@ -84,7 +84,7 @@ function readSnapshot(mood: HamsterMood, W: number): Snapshot | null {
 
 const SPEED = { walk: 44, run: 125 };
 /** 장소별로 햄스터가 올라앉는 높이(px)와 크기 */
-const LIFT: Record<Place, number> = { floor: 0, desk: 42, wheel: 16, bed: 5 };
+const LIFT: Record<Place, number> = { floor: 0, desk: 48, wheel: 16, bed: 5 };
 const SCALE: Record<Place, number> = { floor: 1, desk: 1, wheel: 0.76, bed: 1 };
 const IN_OFFICE: HamsterMood[] = ['arriving', 'starting', 'working', 'break', 'almostDone', 'oneMore'];
 const SLEEP_LABEL: Partial<Record<HamsterMood, string>> = {

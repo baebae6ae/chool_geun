@@ -5,7 +5,7 @@
  *  2) 바탕색을 칠하고
  *  3) 결의 끝쪽부터 털 뭉치를 심어 위쪽 털이 아래쪽 털을 덮게 한다
  */
-export type RGB = [number, number, number];
+import { mix, type RGB } from '../components/hamster/color';
 
 export interface FurSpec {
   /** 그림 틀 (viewBox 단위) */
@@ -36,8 +36,6 @@ export interface FurSpec {
   fade?: [y0: number, y1: number];
 }
 
-export const rgb = (hex: string): RGB => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)) as RGB;
-export const mix = (a: RGB, b: RGB, k: number): RGB => [0, 1, 2].map((i) => a[i] + (b[i] - a[i]) * k) as RGB;
 export const smooth = (a: number, b: number, x: number) => {
   const t = Math.max(0, Math.min(1, (x - a) / (b - a)));
   return t * t * (3 - 2 * t);
@@ -86,7 +84,7 @@ function hair(p: Path2D, x: number, y: number, a: number, len: number, w: number
 
 const angDiff = (a: number, b: number) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
 
-export function bakeFur(spec: FurSpec, scale = 5): string {
+export function bakeFur(spec: FurSpec, scale = 5, type = 'image/webp', quality = 0.86): string {
   const [bx, by, bw, bh] = spec.box;
   const cv = document.createElement('canvas');
   cv.width = Math.round(bw * scale);
@@ -232,5 +230,5 @@ export function bakeFur(spec: FurSpec, scale = 5): string {
     g.fillStyle = gr;
     g.fillRect(bx, by, bw, bh);
   }
-  return cv.toDataURL('image/png');
+  return cv.toDataURL(type, quality);
 }

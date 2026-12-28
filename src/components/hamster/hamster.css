@@ -43,10 +43,6 @@
   50% { transform: scale(1.012, 0.986); }
 }
 
-.hs-ear-l, .hs-ear-r {
-  transform-box: fill-box;
-  transform-origin: 50% 90%;
-}
 .hs-front .hs-ear-r { animation: hs-ear 7s ease-in-out infinite; }
 .hs-side .hs-ear-r { animation: hs-ear 6s ease-in-out 1.3s infinite; }
 @keyframes hs-ear {
@@ -113,7 +109,7 @@
 }
 @keyframes hs-sip {
   0%, 100% { transform: translateY(0); }
-  35%, 65% { transform: translateY(-15px); }
+  35%, 65% { transform: translateY(-8px); }
 }
 .hs-steam {
   animation: hs-float 1.8s ease-in-out infinite;
@@ -155,8 +151,6 @@
 
 /* 인사 */
 .hs-wave {
-  transform-box: fill-box;
-  transform-origin: 30% 90%;
   animation: hs-wave 0.45s ease-in-out infinite alternate;
 }
 @keyframes hs-wave {
@@ -233,7 +227,7 @@
 /* ---------- 희귀 행동 ---------- */
 /* 볼주머니 빵빵: 볼이 살짝 부풀었다 줄었다 */
 .hs-front.act-stuff .hs-bob { animation: hs-munch 0.4s ease-in-out infinite; }
-.hs-cheeks circle {
+.hs-cheeks > g > image {
   transform-box: fill-box;
   transform-origin: center;
   animation: hs-puff 0.8s ease-in-out infinite alternate;
@@ -319,11 +313,6 @@
   .hs *, .hs { animation: none !important; }
 }
 
-/* 색연필 느낌: 햄스터 전체의 선이 살짝 떨리고 종이 알갱이가 비친다 */
-.hs {
-  filter: url(#pencil-hs);
-}
-
 /* 응원: 팔을 번쩍 들고 통통 */
 .hs-front.act-cheer .hs-bob { animation: hs-hop 0.55s ease-in-out infinite alternate; }
 @keyframes hs-hop {
@@ -367,7 +356,7 @@
 
 /* 야근: 죽상 햄스터 — 초록빛으로 시들고, 축 처져서, 영혼이 빠져나간다 */
 .hs.hs-front.act-doom {
-  filter: url(#pencil-hs) saturate(0.45) hue-rotate(38deg) brightness(0.86);
+  filter: saturate(0.45) hue-rotate(38deg) brightness(0.86);
 }
 .hs-front.act-doom .hs-bob { animation: hs-slump 3.4s ease-in-out infinite; transform-origin: 60px 108px; }
 @keyframes hs-slump {
@@ -396,8 +385,8 @@
 @keyframes hs-lop-l { 0%, 100% { transform: rotate(-2deg); } 50% { transform: rotate(6deg); } }
 @keyframes hs-lop-r { 0%, 100% { transform: rotate(2deg); } 50% { transform: rotate(-6deg); } }
 @keyframes hs-lop-s { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(7deg); } }
-@keyframes hs-lop-l-big { from { transform: rotate(-10deg); } to { transform: rotate(16deg); } }
-@keyframes hs-lop-r-big { from { transform: rotate(10deg); } to { transform: rotate(-16deg); } }
+@keyframes hs-lop-l-big { from { transform: rotate(-6deg); } to { transform: rotate(10deg); } }
+@keyframes hs-lop-r-big { from { transform: rotate(6deg); } to { transform: rotate(-10deg); } }
 @keyframes hs-lop-s-big { from { transform: rotate(-8deg); } to { transform: rotate(18deg); } }
 .act-dance .hs-lop-l, .act-cheer .hs-lop-l, .act-wave .hs-lop-l, .act-hug .hs-lop-l,
 .act-typeFast .hs-lop-l, .act-sneeze .hs-lop-l { animation: hs-lop-l-big 0.42s ease-in-out infinite alternate; }
@@ -551,15 +540,15 @@
   55%, 80% { transform: rotate(-3deg) translateY(1px); }
   100% { transform: rotate(0); }
 }
-.hs-can { transform-box: view-box; transform-origin: 60px 88px; animation: hs-can-sip 2.9s ease-in-out forwards; }
+.hs-can { transform-box: view-box; transform-origin: 60px 93px; animation: hs-can-sip 2.9s ease-in-out forwards; }
 @keyframes hs-can-sip {
   0%, 6% { transform: translate(0, 0) rotate(0); }
   9% { transform: rotate(-8deg); }
   12% { transform: rotate(8deg); }
   15% { transform: rotate(-5deg); }
   18% { transform: translate(0, 0) rotate(0); }
-  40% { transform: translate(0, -17px) rotate(0); }
-  52%, 80% { transform: translate(0, -19px) rotate(-32deg); }
+  40% { transform: translate(0, -8px) rotate(0); }
+  52%, 80% { transform: translate(0, -9px) rotate(-28deg); }
   100% { transform: translate(0, 0) rotate(0); }
 }
 .hs-fizz { opacity: 0; animation: hs-fizz 2.9s ease-out forwards; }

@@ -45,7 +45,8 @@ export interface Settings extends Schedule {
   notifications: boolean;
 }
 
-export type HamsterColor = 'golden' | 'white' | 'gray' | 'choco' | 'cream' | 'silver';
+/** natural: 종마다 다른 타고난 색 */
+export type HamsterColor = 'natural' | 'golden' | 'white' | 'gray' | 'choco' | 'cream' | 'silver';
 /** 머리 위: 사무용품 */
 export type HatId = 'none' | 'headset' | 'postit' | 'cup' | 'stapler' | 'mouse' | 'eraser' | 'tape' | 'pumpkin' | 'witch' | 'santa' | 'antlers' | 'partyhat' | 'sunband' | 'bokgeon';
 /** 몸: 업무복·사무용품 */

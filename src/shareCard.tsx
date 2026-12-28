@@ -1,5 +1,6 @@
 import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
+import { inlineFur } from './components/hamster/looks';
 import { HamsterSprite, type FrontAction, type Pose, type SideAction } from './components/hamster/HamsterSprite';
 import type { Customization } from './domain/types';
 import { isNative } from './platform';
@@ -27,8 +28,8 @@ export const COMPOSITIONS: Composition[] = [
   { id: 'side-stand', label: '옆모습', pose: S('stand'), scale: 1.2, y: 0.03 },
   { id: 'side-stand-flip', label: '반대쪽 옆모습', pose: S('stand'), scale: 1.2, y: 0.03, flip: true },
   { id: 'side-close', label: '옆얼굴 얼빡샷', pose: S('stand'), scale: 2.1, x: -0.22, y: 0.06 },
-  { id: 'peek-shy', label: '부끄 빼꼼', pose: F('shy'), scale: 1.5, x: -0.2, y: 0.4 },
-  { id: 'peek-wave', label: '빼꼼 인사', pose: F('wave'), scale: 1.5, x: 0.2, y: 0.4, flip: true },
+  { id: 'peek-shy', label: '부끄 빼꼼', pose: F('shy'), scale: 1.5, x: -0.2, y: 0.29 },
+  { id: 'peek-wave', label: '빼꼼 인사', pose: F('wave'), scale: 1.5, x: 0.2, y: 0.29, flip: true },
   { id: 'tilt-cheer', label: '기운 넘침', pose: F('cheer'), scale: 1.05, x: 0.1, rot: -9 },
   { id: 'tiny', label: '작게 앉아서', pose: F('idle'), scale: 0.5, x: 0.27, y: 0.27 },
   { id: 'tiny-left', label: '구석에 쏙', pose: F('sniff'), scale: 0.55, x: -0.28, y: 0.25 },
@@ -52,7 +53,7 @@ export const TIRED_COMPOSITIONS: Composition[] = [
   { id: 't-dizzy', label: '어질어질', pose: F('dizzy'), scale: 1.1, rot: -6 },
   { id: 't-yawn', label: '하품 얼빡샷', pose: F('yawn'), scale: 1.7, y: 0.1 },
   { id: 't-sleep', label: '쓰러져 꿀잠', pose: S('sleep'), scale: 1.2, y: 0.12, flip: true },
-  { id: 't-peek', label: '지친 빼꼼', pose: F('doom'), scale: 1.5, x: -0.2, y: 0.4 },
+  { id: 't-peek', label: '지친 빼꼼', pose: F('doom'), scale: 1.5, x: -0.2, y: 0.29 },
 ];
 
 const TIRED_THEMES = [
@@ -131,16 +132,8 @@ const INK = '#362a20';
 const INK2 = '#675842';
 const PENCIL = '#c9985f';
 
-const PENCIL_FILTER = `<defs><filter id="pencil-hs" x="-6%" y="-6%" width="112%" height="112%" color-interpolation-filters="sRGB">
-<feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="7" result="w"/>
-<feDisplacementMap in="SourceGraphic" in2="w" scale="4.2" xChannelSelector="R" yChannelSelector="G" result="wob"/>
-<feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" seed="11" result="g"/>
-<feColorMatrix in="g" type="matrix" values="0 0 0 0 1  0 0 0 0 0.97  0 0 0 0 0.92  0 0 0 3.4 -1.6" result="specks"/>
-<feComposite in="specks" in2="wob" operator="in" result="paper"/>
-<feMerge><feMergeNode in="wob"/><feMergeNode in="paper"/></feMerge></filter></defs>`;
-
 /** 햄스터 스프라이트를 화면 밖에서 그려 독립된 SVG 문자열로 만든다 */
-export function hamsterSvg(custom: Customization, pose: Pose, size: number, tired = false): string {
+function hamsterSvg(custom: Customization, pose: Pose, size: number, tired = false): string {
   const host = document.createElement('div');
   const root = createRoot(host);
   flushSync(() => root.render(<HamsterSprite custom={custom} pose={pose} className="no-shadow" still />));
@@ -156,12 +149,17 @@ export function hamsterSvg(custom: Customization, pose: Pose, size: number, tire
     const inner = svg.innerHTML;
     const tint = `<filter id="tired-tint" color-interpolation-filters="sRGB"><feColorMatrix type="saturate" values="0.5"/><feColorMatrix type="hueRotate" values="36"/><feComponentTransfer><feFuncR type="linear" slope="0.9"/><feFuncG type="linear" slope="0.9"/><feFuncB type="linear" slope="0.86"/></feComponentTransfer></filter>`;
     svg.innerHTML = tired
-      ? `${PENCIL_FILTER}<defs>${tint}</defs><g filter="url(#tired-tint)"><g filter="url(#pencil-hs)">${inner}</g></g>`
-      : `${PENCIL_FILTER}<g filter="url(#pencil-hs)">${inner}</g>`;
+      ? `<defs>${tint}</defs><g filter="url(#tired-tint)">${inner}</g>`
+      : inner;
     out = svg.outerHTML;
   }
   root.unmount();
   return out;
+}
+
+/** 캐릭터 한 자세를 그림 한 장으로 (공유 카드·위젯·퇴근 탈출용) */
+export async function hamsterImage(custom: Customization, pose: Pose, size: number, tired = false): Promise<HTMLImageElement> {
+  return loadImage('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(await inlineFur(hamsterSvg(custom, pose, size, tired))));
 }
 
 export function loadImage(src: string): Promise<HTMLImageElement> {
@@ -355,7 +353,7 @@ export async function renderCard(d: CardData): Promise<Blob> {
   const side = c.pose.pose === 'side';
   const base = side ? 560 : 520;
   const size = Math.round(base * c.scale);
-  const img = await loadImage('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(hamsterSvg(d.custom, c.pose, size, d.tired)));
+  const img = await hamsterImage(d.custom, c.pose, size, d.tired);
   ctx.translate(fx + fw / 2 + (c.x ?? 0) * fw, fy + fh / 2 + (c.y ?? 0) * fh + (side ? 20 : 0));
   if (c.rot) ctx.rotate((c.rot * Math.PI) / 180);
   if (c.flip) ctx.scale(-1, 1);
@@ -511,7 +509,7 @@ export async function shareCardImage(blob: Blob, name: string): Promise<boolean>
 
 /** 위젯용: 캐릭터 한 자세를 투명 배경 PNG(base64, 접두어 없음)로 그린다 */
 export async function posePng(custom: Customization, pose: Pose, size: number, tired = false): Promise<string> {
-  const img = await loadImage('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(hamsterSvg(custom, pose, size, tired)));
+  const img = await hamsterImage(custom, pose, size, tired);
   const canvas = document.createElement('canvas');
   canvas.width = img.width;
   canvas.height = img.height;

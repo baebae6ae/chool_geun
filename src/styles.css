@@ -1313,7 +1313,7 @@ select {
 .custom-preview-sitter {
   position: absolute;
   left: 24px;
-  bottom: 54px;
+  bottom: 60px;
   width: 72px;
   height: 72px;
   z-index: 3;

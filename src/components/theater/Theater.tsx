@@ -28,7 +28,7 @@ type Casting = Record<string, { custom: Customization; label: string }>;
 
 function casting(story: Story, me: Customization): Casting {
   const sp = castSpecies(me.species);
-  const color: Record<string, HamsterColor> = { cat: 'cream', hamster: 'golden', bird: 'white', rabbit: 'gray' };
+  const color: Record<string, HamsterColor> = { cat: 'natural', hamster: 'golden', bird: 'natural', rabbit: 'gray' };
   const out: Casting = {};
   for (const r of story.cast) {
     if (r.as === 'me') out[r.id] = { custom: me, label: r.label };
