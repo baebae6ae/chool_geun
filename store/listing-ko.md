@@ -95,7 +95,7 @@ https://baebae6ae.github.io/chool_geun/privacy.html
 3. 03-theater — 퇴근하면 썰 한 편 배달해 드려요
 4. 04-dragon — 회사 다 부숴버리고 싶을 땐 드래곤 변신!
 5. 05-characters — 저희 회사는 동물 4종이 대신 일해요!
-6. 06-events — 깜짝 이벤트 50종! 기대하세요
+6. 06-house — 출근했더니 원룸이 궁전이 됐어요
 7. 07-overtime — 야근 기능이 있어요! 언제든 이용해보세요!
 8. 08-clock-landscape — 퇴근 시간은 이렇게 잘 보이는데
 

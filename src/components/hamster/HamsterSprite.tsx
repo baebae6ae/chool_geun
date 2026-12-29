@@ -699,7 +699,7 @@ function SlamDesk({ v }: { v: Look }) {
 /** 귀 자리: 머리 위 양쪽 (dx, y, 크기, 기울기)와 움직임 이름·축 */
 const EAR_AT: Record<EarKind, { x: number; y: number; s: number; r: number; cls: string; pivot: Pt }> = {
   round: { x: 28, y: 33, s: 0.8, r: 20, cls: 'hs-ear', pivot: [24, 41] },
-  long: { x: 15, y: 20, s: 0.9, r: 7, cls: 'hs-bun', pivot: [13, 36] },
+  long: { x: 15, y: 23, s: 0.86, r: 7, cls: 'hs-bun', pivot: [13, 36] },
   tri: { x: 25, y: 29, s: 0.95, r: 16, cls: 'hs-ear', pivot: [22, 39] },
   lop: { x: 31.5, y: 55, s: 0.96, r: -15, cls: 'hs-lop', pivot: [27, 37] },
 };
@@ -747,7 +747,7 @@ function Wear({ id, uid }: { id: Customization['outfit']; uid: string }) {
         </>
       )}
       {(id === 'tie' || id === 'suit') && (
-        <g stroke={INK} strokeWidth="1.1" transform={`translate(60 ${id === 'suit' ? 86 : 83}) scale(${id === 'suit' ? 0.9 : 1.05}) translate(-60 -78)`}>
+        <g stroke={INK} strokeWidth="1.1" transform={`translate(60 ${id === 'suit' ? 86 : 84.4}) scale(${id === 'suit' ? 0.9 : 1.05}) translate(-60 -78)`}>
           <path d="M55.5 78 l4.5 3 4.5 -3z" fill="#fff" />
           <path d="M58 80.6 h4 l2 12 -4 4 -4 -4z" fill={id === 'suit' ? '#d84b4b' : '#4f86e0'} />
         </g>

@@ -1,0 +1,40 @@
+import { createRequire } from 'module';
+import fs from 'fs';
+const { chromium } = createRequire(process.cwd() + '/package.json')('playwright');
+const S = (process.env.STORE_ART ?? '/tmp/store-art'), out = `${S}/cap`;
+const only = process.argv[2];
+const pret = fs.readFileSync(`${S}/fonts/PretendardVariable.woff2`).toString('base64');
+const b = await chromium.launch();
+const KEY = '2027-03-16';
+const base = { species: 'hamster', color: 'natural', outfit: 'tie', glasses: false, hat: 'none', hand: 'none', laptop: true, mug: true, deco: 'plant', bg: 'default' };
+const page = async (path, { time, custom, done = 110, extra = {}, today = false, w = 390, h = 780, s = 3 } = {}) => {
+  const p = await b.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: s, locale: 'ko-KR' });
+  p.on('pageerror', (e) => console.log('ERR', path, e.message));
+  await p.route(/github\.io/, (r) => r.abort());
+  if (time) await p.clock.install({ time: new Date(`${KEY}T${time}`) });
+  await p.addInitScript((a) => {
+    const f = () => { const st = document.createElement('style'); st.textContent = `@font-face{font-family:Pretendard;font-weight:45 920;src:url(data:font/woff2;base64,${a.pret}) format('woff2-variations')}`; document.head.append(st); };
+    document.addEventListener('DOMContentLoaded', f);
+    if (!a.custom) return;
+    const sched = { workStart: '09:00', workEnd: '18:00', lunchStart: '12:00', lunchEnd: '13:00' }; const days = {};
+    let d = new Date('2027-03-15T12:00:00'), n = 0;
+    while (n < a.done) { if (d.getDay() % 6) { const k = d.toISOString().slice(0, 10); days[k] = { date: k, season: Math.floor((a.done - 1 - n) / 20) + 1, workItemIndex: (a.done - 1 - n) % 20, schedule: sched, hourly: 18141, openedAt: 0, endTime: 0, progress: 1, completed: true, clockedOut: true, early: false, earned: 145124, workedMs: 288e5, gacha: [], comment: '', celebrated: true, leftAsked: true }; n++; } d = new Date(d - 864e5); }
+    if (a.today) days['2027-03-16'] = { ...Object.values(days)[0], date: '2027-03-16', season: Math.floor(a.done / 20) + 1, workItemIndex: a.done % 20 };
+    localStorage.setItem('hamster-worklog:v1', JSON.stringify({ version: 1, seed: 28, whatsNew: 99, houseSeen: 9, paydaySeen: '2027-02-25', bond: { hearts: 150 }, settings: { salary: 3047000, payday: 25, monthWorkDays: 21, weekendWork: false, holidaysOff: true, ...sched, hamsterName: '햄찌', notifications: false }, custom: a.custom, days, collection: {}, achievements: {}, notif: { date: '', count: 0 }, ...a.extra }));
+  }, { pret, custom, done, extra, today });
+  await p.goto('http://localhost:5179/' + path);
+  return p;
+};
+const calm = async (p) => { for (let i = 0; i < 5; i++) { await p.waitForTimeout(1500); const g = p.locator('.overlay .btn.primary'); if (!(await g.count())) break; await g.first().click({ timeout: 3000 }).catch(() => {}); } await p.addStyleTag({ content: '.toast,.review-ask,[class*=toast]{display:none!important}' }); };
+const shot = (p, n) => p.screenshot({ path: `${out}/${n}.png` });
+const jobs = {
+  home: async () => { const p = await page('', { time: '14:20:00', custom: { ...base, hat: 'postit' } }); await calm(p); for (let i = 0; i < 4; i++) { await shot(p, `home${i}`); await p.waitForTimeout(2600); } },
+  cider: async () => { const p = await page('', { time: '16:40:00', custom: base }); await calm(p); await shot(p, 'cider0'); await p.getByText('사이다 날리기').first().click({ timeout: 3000 }); for (let i = 1; i < 5; i++) { await p.waitForTimeout(1500); await shot(p, `cider${i}`); } },
+  ot: async () => { const p = await page('', { time: '19:41:00', custom: base, today: true, extra: { overtime: { date: KEY, startedAt: new Date(`${KEY}T18:00:00`).getTime() } } }); await calm(p); for (let i = 0; i < 3; i++) { await shot(p, `ot${i}`); await p.waitForTimeout(3000); } },
+  clock: async () => { const p = await page('', { time: '15:42:00', custom: { ...base, species: 'lop' }, w: 844, h: 390, extra: { chat: { [KEY]: { doneAt: 1 } } } }); await calm(p); for (let i = 0; i < 3; i++) { await shot(p, `clock${i}`); await p.waitForTimeout(3000); } },
+  theater: async () => { const p = await page('?theater=ceo-lift&color=natural', {}); for (let i = 0; i < 9; i++) { await p.waitForTimeout(2900); await shot(p, `th${i}`); } },
+  dragon: async () => { const p = await page('?dragon&color=natural', {}); for (let i = 0; i < 10; i++) { await p.waitForTimeout(2600); await shot(p, `dr${i}`); } },
+  gacha: async () => { const p = await page('', { time: '14:20:00', custom: { ...base, species: 'cat' } }); await p.waitForTimeout(3500); await shot(p, 'gacha0'); },
+};
+await Promise.all(Object.entries(jobs).filter(([k]) => !only || only.split(',').includes(k)).map(([k, f]) => f().catch((e) => console.log(k, e.message.slice(0, 200)))));
+await b.close();
