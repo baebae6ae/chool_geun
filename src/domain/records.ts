@@ -141,3 +141,30 @@ export function careerStats(days: Record<string, DailyWork>, overrides: Record<s
   }
   return { completedDays: done.length, earned, workedHours: worked / 3_600_000, streak };
 }
+
+/** 번 돈을 다른 것으로 세어 보기 (가격은 milestones와 같다) */
+const EXCHANGE = [
+  { won: 23_000, emoji: '🍗', name: '치킨', unit: '마리' },
+  { won: 10_000, emoji: '🍲', name: '국밥', unit: '그릇' },
+  { won: 4_500, emoji: '☕', name: '아메리카노', unit: '잔' },
+  { won: 1_800, emoji: '🍙', name: '삼각김밥', unit: '개' },
+  { won: 15_000, emoji: '🎬', name: '영화', unit: '편' },
+];
+export function exchange(won: number, turn: number): { emoji: string; text: string } | null {
+  const can = EXCHANGE.filter((x) => won >= x.won);
+  if (!can.length) return null;
+  const x = can[turn % can.length];
+  return { emoji: x.emoji, text: `${x.name} ${Math.floor(won / x.won).toLocaleString('ko-KR')}${x.unit}` };
+}
+
+/** 최고 기록: 야근으로 제일 늦게 퇴근한 날, 이벤트를 제일 많이 당한 날(2개부터) */
+export function bestOf(days: Record<string, DailyWork>) {
+  let late: { date: string; leftAt: string; ms: number } | null = null;
+  let unlucky: { date: string; n: number } | null = null;
+  for (const d of Object.values(days)) {
+    if (d.leftAt && d.overtimeMs && d.overtimeMs > (late?.ms ?? 0)) late = { date: d.date, leftAt: d.leftAt, ms: d.overtimeMs };
+    const n = d.gacha.filter((g) => g.obtained).length;
+    if (n >= 2 && n > (unlucky?.n ?? 0)) unlucky = { date: d.date, n };
+  }
+  return { late, unlucky };
+}

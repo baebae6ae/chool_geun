@@ -1,37 +1,52 @@
+import type { ReactNode } from 'react';
 import { seasonDef } from '../domain/workItems';
 import { ItemIcon } from './ItemIcon';
 import { hasItemIcon } from './itemIcons';
 
+interface Props {
+  done: Set<number>;
+  /** 고른 물건 (통통 튄다) */
+  highlight?: number;
+  season?: number;
+  /** 있으면 물건을 눌러 볼 수 있다 */
+  onPick?: (index: number) => void;
+  /** 방에 사는 캐릭터 */
+  children?: ReactNode;
+}
+
 /**
  * 완성한 작업물이 누적 배치되는 햄스터 사무실.
- * 1번(벽)은 방 자체, 2번(책상)은 그려진 책상으로 표현하고 나머지는 이모지 오브젝트.
+ * 1번(벽)은 방 자체, 2번(책상)은 그려진 책상으로 표현하고 나머지는 오브젝트.
  */
-export function OfficeRoom({ done, highlight, small = false, season = 1 }: { done: Set<number>; highlight?: number; small?: boolean; season?: number }) {
+export function OfficeRoom({ done, highlight, season = 1, onPick, children }: Props) {
   const def = seasonDef(season);
   const first = def.theme === 'office';
   const hasWall = !first || done.has(0);
   return (
-    <div className={`office ${hasWall ? 'office-walled' : 'office-empty'} office-theme-${def.theme} ${small ? 'office-small' : ''}`}>
-      {!hasWall && <div className="office-hint">🧱 벽을 세우면 사무실이 생겨요</div>}
+    <div className={`office ${hasWall ? 'office-walled' : 'office-empty'} office-theme-${def.theme}`}>
       {hasWall && <div className="office-floor" />}
       {first && done.has(1) && (
-        <div className={`office-desk ${highlight === 1 ? 'pop' : ''}`} aria-label="책상">
-          <div className="office-desk-top" />
-        </div>
+        <button type="button" className={`office-desk ${highlight === 1 ? 'pop' : ''}`} aria-label="책상" disabled={!onPick} onClick={() => onPick?.(1)}>
+          <span className="office-desk-top" />
+        </button>
       )}
       {def.items.map((item, i) => {
         if ((first && i < 2) || !done.has(i)) return null;
         return (
-          <span
+          <button
+            type="button"
             key={item.day}
             className={`office-obj ${hasItemIcon(item.name) ? 'drawn' : ''} ${highlight === i ? 'pop' : ''}`}
             style={{ left: `${item.pos.x}%`, top: `${item.pos.y}%`, fontSize: `${item.pos.size}em` }}
-            title={item.name}
+            aria-label={item.name}
+            disabled={!onPick}
+            onClick={() => onPick?.(i)}
           >
             <ItemIcon item={item} />
-          </span>
+          </button>
         );
       })}
+      {children}
     </div>
   );
 }

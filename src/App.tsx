@@ -316,7 +316,7 @@ export function App() {
                 onState={(fn) => setState(fn)}
               />
             )}
-            {tab === 'office' && <Office state={state} />}
+            {tab === 'office' && <Office state={state} now={now} onOpenRecord={openRecord} />}
             {tab === 'dex' && <Collection state={state} />}
             {tab === 'records' && (
               <Records

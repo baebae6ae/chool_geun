@@ -1,7 +1,6 @@
 import { DiaryEditor } from './DiaryEditor';
 import { useEffect, useState } from 'react';
-import { EVENT_BY_ID, GACHA_BY_ID, isHolidayEvent, RARITY_LABEL } from '../domain/gacha';
-import { formatDotDate, formatDuration } from '../domain/date';
+import { EVENT_BY_ID, isHolidayEvent, RARITY_LABEL } from '../domain/gacha';
 import { formatWon, itemOf } from '../domain/records';
 import type { Customization, DailyWork, Rarity, Diary } from '../domain/types';
 import { buzz } from '../haptics';
@@ -216,74 +215,6 @@ export function PaydayModal({
         <button className="btn primary" onClick={close}>
           야호! 🎉
         </button>
-      </div>
-    </div>
-  );
-}
-
-/** 기획서 11. Daily Record 카드 */
-export function DailyRecordCard({ day, hamsterName, onEditLeft, onDiary }: { day: DailyWork; hamsterName: string; onEditLeft?: () => void; onDiary?: (patch: Partial<Diary>) => void }) {
-  const item = itemOf(day);
-  const gachaCount = day.gacha.filter((g) => g.obtained).length;
-  return (
-    <div className="card record">
-      <div className="record-date">{formatDotDate(day.date)}</div>
-      <div className="record-title">🐹 오늘의 {hamsterName || '햄스터'}</div>
-      <dl className="record-grid">
-        <dt>근무시간</dt>
-        <dd>{formatDuration(day.workedMs)}</dd>
-        <dt>오늘 번 돈</dt>
-        <dd>{formatWon(Math.floor(day.earned))}</dd>
-        {day.leftAsked && (
-          <>
-            <dt>퇴근 시각</dt>
-            <dd>{day.leftAt ?? day.schedule.workEnd}{day.overtimeMs ? ` (야근 ${formatDuration(day.overtimeMs)})` : ' (정시)'}</dd>
-          </>
-        )}
-        {!!day.overtimeOwed && (
-          <>
-            <dt>벌었어야 할 돈</dt>
-            <dd className="owed">{formatWon(Math.floor(day.overtimeOwed))}</dd>
-          </>
-        )}
-        {!!day.overtimePay && (
-          <>
-            <dt>야근수당</dt>
-            <dd>{formatWon(Math.floor(day.overtimePay))}</dd>
-          </>
-        )}
-        <dt>작업물</dt>
-        <dd><ItemIcon item={item} /> {item.name}</dd>
-        <dt>완성도</dt>
-        <dd>{Math.floor(day.progress * 100)}%{day.early && !day.completed ? ' (조기 퇴근)' : ''}</dd>
-        <dt>가챠 획득</dt>
-        <dd>
-          {gachaCount}개{' '}
-          <span className="record-gacha">
-            {day.gacha.filter((g) => g.obtained).map((g, i) => (
-              <span key={i} title={GACHA_BY_ID[g.eventId]?.name}>{GACHA_BY_ID[g.eventId] && <EventIcon id={g.eventId} emoji={GACHA_BY_ID[g.eventId].emoji} />}</span>
-            ))}
-          </span>
-        </dd>
-      </dl>
-      {onEditLeft && (
-        <button type="button" className="btn ghost small-btn" onClick={onEditLeft}>
-          퇴근 시각 {day.leftAsked ? '고치기' : '기록하기'}
-        </button>
-      )}
-      {onDiary ? (
-        <DiaryEditor key={day.date} diary={day.diary} onChange={onDiary} label="그날의 일기" />
-      ) : (
-        day.diary && (
-          <div className="record-comment">
-            <span>그날의 일기</span>
-            <p>{day.diary.mood} {day.diary.memo}</p>
-          </div>
-        )
-      )}
-      <div className="record-comment">
-        <span>오늘의 한마디</span>
-        <p>"{day.completed ? day.comment : '내일 마저 만들어요.'}"</p>
       </div>
     </div>
   );

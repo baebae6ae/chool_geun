@@ -1,368 +1,253 @@
-import { useState } from 'react';
-import { DailyRecordCard } from '../components/Modals';
-import { OfficeRoom } from '../components/OfficeRoom';
-import { addDays, dateKey, formatDotDate, formatKoreanDate, mondayOf, MONTH_EN, WEEKDAY_KO, weekday } from '../domain/date';
-import { careerStats, formatWon, itemOf, monthSummary, weekSlots } from '../domain/records';
-import { careerTitle, nextUnlock } from '../domain/customization';
-import { overtimeTotals } from '../domain/overtime';
-import { LeftSheet } from '../components/LeftSheet';
-import { playerProgress } from '../domain/engine';
-import { holidayName } from '../domain/holidays';
-import { dayBounds, isWorkday } from '../domain/schedule';
-import type { AppState, DailyWork, Settings, Diary } from '../domain/types';
-import { ItemIcon } from '../components/ItemIcon';
-import { TabIcon } from '../components/TabIcon';
-import { useBackHandler } from '../backStack';
+import { useState, type CSSProperties } from 'react';
+import { DiaryEditor } from '../components/DiaryEditor';
 import { EventIcon } from '../components/EventIcon';
-import { HOLIDAY_BY_ID } from '../domain/gacha';
+import { earRise, FaceEars, furCard } from '../components/FaceEars';
+import { HamsterSprite } from '../components/hamster/HamsterSprite';
+import { ItemIcon } from '../components/ItemIcon';
+import { LeftSheet } from '../components/LeftSheet';
+import { TabIcon } from '../components/TabIcon';
+import { CAREER_TITLES, careerTitle, speciesWord } from '../domain/customization';
+import { addDays, dateKey, formatKoreanDate, mondayOf, weekday } from '../domain/date';
+import { EVENT_BY_ID } from '../domain/gacha';
+import { holidayName } from '../domain/holidays';
+import { overtimeTotals } from '../domain/overtime';
+import { bestOf, careerStats, exchange, formatWon, itemOf, monthSummary } from '../domain/records';
+import { dayBounds, earnedAt, isWorkday } from '../domain/schedule';
+import type { AppState, DailyWork, Diary, Settings } from '../domain/types';
 
 type Override = 'off' | 'on' | null;
 
 /** 출근한 날: 퇴근했거나, 출근시간이 지난 오늘 */
 const worked = (d: DailyWork | undefined, now: number) => !!d && (d.clockedOut || now >= dayBounds(d.date, d.schedule).start);
+const hours = (ms: number) => (Math.round(ms / 360_000) / 10).toLocaleString('ko-KR');
+const obtained = (state: AppState, date: string) => [...(state.days[date]?.gacha ?? []), ...(state.holidays?.[date]?.gacha ?? [])].filter((g) => g.obtained && EVENT_BY_ID[g.eventId]);
 
-/** 쉬는 날에 얻은 휴일 이벤트 중 첫 번째 (기록 도장에 작게 찍는다) */
-function holidayStamp(state: AppState, date: string) {
-  const g = state.holidays?.[date]?.gacha.find((x) => x.obtained);
-  const e = g && HOLIDAY_BY_ID[g.eventId];
-  return e ? <EventIcon id={e.id} emoji={e.emoji} /> : null;
+interface Props {
+  state: AppState;
+  now: number;
+  focusDate?: string;
+  onDayOverride: (date: string, v: Override) => void;
+  /** 퇴근 시각 기록·수정 (null이면 정시 퇴근) */
+  onLeft: (date: string, left: string | null) => void;
+  /** 그날의 일기 고치기 */
+  onDiary: (date: string, patch: Partial<Diary>) => void;
 }
 
-/** 이번 주 출근 도장 — 빠진 날은 그냥 비어 있을 뿐, 벌칙 없음 */
-function StampWeek({ state, now }: { state: AppState; now: number }) {
+/** 기록: 이번 달 번 돈 → 달력에서 날짜를 누르면 바로 아래에 그날 → 지금까지 */
+export function Records({ state, now, focusDate, onDayOverride, onLeft, onDiary }: Props) {
   const today = dateKey(now);
-  const slots = weekSlots(today, state.days, state.settings?.weekendWork ?? false);
-  const count = slots.filter((x) => worked(x.day, now)).length;
+  const lastDone = Object.values(state.days).filter((d) => d.clockedOut).map((d) => d.date).sort().at(-1);
+  const [sel, setSel] = useState(focusDate ?? (state.days[today] ? today : (lastDone ?? today)));
+  const [ym, setYm] = useState(() => ({ y: Number(sel.slice(0, 4)), m: Number(sel.slice(5, 7)) }));
+  const [editLeft, setEditLeft] = useState(false);
+  const [unit, setUnit] = useState(0);
+
+  const prefix = `${ym.y}-${String(ym.m).padStart(2, '0')}`;
+  const sum = monthSummary(ym.y, ym.m, state.days);
+  const ot = overtimeTotals(state.days, prefix);
+  // 오늘 지금까지 번 돈도 이번 달에 넣는다
+  const live = state.days[today];
+  const liveWon = live && !live.clockedOut && today.startsWith(prefix) ? earnedAt(today, live.schedule, live.hourly, now) : 0;
+  const total = Math.floor(sum.earned + liveWon);
+  const thing = exchange(total, unit);
+  const shift = (delta: number) => {
+    const t = new Date(ym.y, ym.m - 1 + delta, 1);
+    setYm({ y: t.getFullYear(), m: t.getMonth() + 1 });
+  };
+  const day = state.days[sel];
+
   return (
-    <section className="card stamp-week">
-      <div className="card-label">이번 주 출근 도장 · {count}개</div>
-      <div className="stamp-row">
-        {slots.map(({ date, day }) => (
-          <div key={date} className={`stamp-cell ${date === today ? 'today' : ''} ${date > today ? 'future' : ''}`}>
-            <span className="stamp-day">{WEEKDAY_KO[weekday(date)]}</span>
-            {(() => {
-              const off = !worked(day, now) && !!state.settings && !isWorkday(date, state.settings);
-              const hol = off ? holidayStamp(state, date) : null;
-              return (
-                <span className={`stamp ${worked(day, now) ? 'on' : off ? 'off' : ''} ${hol ? 'hol' : ''}`} title={holidayName(date)}>
-                  {worked(day, now) ? (day?.diary?.mood ?? '🐾') : off ? (hol ?? '휴') : ''}
-                </span>
-              );
-            })()}
-          </div>
-        ))}
-      </div>
-    </section>
+    <div className="screen rec">
+      <header className="screen-head">
+        <h1><TabIcon id="records" /> 기록</h1>
+        <div className="step-nav">
+          <button type="button" className="icon-btn" onClick={() => shift(-1)} aria-label="이전 달">‹</button>
+          <span>{ym.y === new Date(now).getFullYear() ? '' : `${ym.y}년 `}{ym.m}월</span>
+          <button type="button" className="icon-btn" onClick={() => shift(1)} aria-label="다음 달">›</button>
+        </div>
+      </header>
+
+      <button type="button" className="ob-face rec-face" style={{ '--fur': furCard(state.custom), '--ear': `${earRise(state.custom)}px` } as CSSProperties} onClick={() => setUnit((u) => u + 1)}>
+        <FaceEars custom={state.custom} />
+        <span className="hero-face"><i /><i /></span>
+        <small>{ym.m}월에 번 돈</small>
+        <b>{formatWon(total)}</b>
+        <span className="rec-thing" key={unit}>{thing ? `${thing.emoji} ${thing.text}` : '아직 한 푼도 안 벌었어요'}</span>
+      </button>
+      {sum.workDays > 0 && (
+        <p className="rec-sub">
+          {sum.workDays}일 출근 · {hours(sum.workedMs)}시간 근무{ot.days > 0 && ` · 야근 ${hours(ot.ms)}시간`}
+        </p>
+      )}
+
+      <Calendar ym={ym} state={state} now={now} sel={sel} onPick={setSel} />
+
+      {day && worked(day, now) ? (
+        <DayCard key={sel} day={day} state={state} now={now} onEditLeft={() => setEditLeft(true)} onDiary={(p) => onDiary(sel, p)} />
+      ) : (
+        <PlanCard key={sel} date={sel} today={today} state={state} settings={state.settings!} onPick={(v) => onDayOverride(sel, v)} />
+      )}
+
+      <Career state={state} onPick={(d) => { setSel(d); setYm({ y: Number(d.slice(0, 4)), m: Number(d.slice(5, 7)) }); document.querySelector('.rec-cal')?.scrollIntoView({ behavior: 'smooth', block: 'center' }); }} />
+
+      {editLeft && day && (
+        <LeftSheet
+          when={formatKoreanDate(sel)}
+          workEnd={day.schedule.workEnd}
+          onPick={(left) => {
+            onLeft(sel, left);
+            setEditLeft(false);
+          }}
+          onLater={() => setEditLeft(false)}
+        />
+      )}
+    </div>
   );
 }
 
-/** 월간 출근 도장 달력 */
-function StampCalendar({
-  y,
-  m,
-  state,
-  now,
-  onPick,
-}: {
-  y: number;
-  m: number;
-  state: AppState;
-  now: number;
-  onPick?: (date: string) => void;
-}) {
-  const first = `${y}-${String(m).padStart(2, '0')}-01`;
-  const start = mondayOf(first);
-  const last = new Date(y, m, 0).getDate();
+/** 달력: 출근한 날엔 그날 만든 물건, 쉬는 날엔 휴일 이벤트 */
+function Calendar({ ym, state, now, sel, onPick }: { ym: { y: number; m: number }; state: AppState; now: number; sel: string; onPick: (d: string) => void }) {
+  const first = `${ym.y}-${String(ym.m).padStart(2, '0')}-01`;
+  const last = new Date(ym.y, ym.m, 0).getDate();
   const cells: string[] = [];
-  for (let d = start; ; d = addDays(d, 1)) {
-    cells.push(d);
-    if (cells.length % 7 === 0 && (d >= addDays(first, last - 1) || cells.length >= 42)) break;
-  }
+  for (let d = mondayOf(first); cells.length % 7 || d <= addDays(first, last - 1); d = addDays(d, 1)) cells.push(d);
   const today = dateKey(now);
   return (
-    <div className="stamp-cal">
-      {['월', '화', '수', '목', '금', '토', '일'].map((w) => (
-        <span key={w} className="stamp-cal-head">{w}</span>
-      ))}
+    <section className="card rec-cal">
+      {['월', '화', '수', '목', '금', '토', '일'].map((w) => <span key={w} className="rec-cal-head">{w}</span>)}
       {cells.map((d) => {
-        const inMonth = d.slice(0, 7) === first.slice(0, 7);
+        if (d.slice(0, 7) !== first.slice(0, 7)) return <span key={d} />;
         const day = state.days[d];
-        const on = inMonth && worked(day, now);
+        const on = worked(day, now);
+        const off = !!state.settings && !isWorkday(d, state.settings);
         const ov = state.settings?.dayOverrides?.[d];
+        const hol = !on && obtained(state, d)[0];
+        const red = !!holidayName(d) || weekday(d) === 0;
         return (
           <button
             type="button"
             key={d}
-            disabled={!inMonth || d < today || !onPick}
-            onClick={() => onPick?.(d)}
-            className={`stamp-cal-cell ${inMonth ? '' : 'out'} ${d === today ? 'today' : ''} ${
-              holidayName(d) || weekday(d) === 0 ? 'red' : weekday(d) === 6 ? 'blue' : ''
-            }`}
-            title={holidayName(d)}
+            aria-label={`${formatKoreanDate(d)}${on ? ' 출근' : off ? ' 쉬는 날' : ''}`}
+            aria-pressed={d === sel}
+            className={`rec-day ${on ? 'on' : off ? 'off' : ''} ${d === today ? 'today' : ''} ${d === sel ? 'sel' : ''} ${red ? 'red' : weekday(d) === 6 ? 'blue' : ''}`}
+            onClick={() => onPick(d)}
           >
             <small>{Number(d.slice(8))}</small>
-            {on && <span className={`stamp on${day?.diary?.mood ? ' mood' : ''}`}>{day?.diary?.mood ?? '🐾'}</span>}
-            {on && day?.completed && <i title={itemOf(day).name}><ItemIcon item={itemOf(day)} /></i>}
-            {inMonth && !on && ov && <em className={`ov ${ov}`}>{ov === 'off' ? '쉼' : '출근'}</em>}
-            {inMonth && !on && !ov && holidayStamp(state, d) && <i className="hol">{holidayStamp(state, d)}</i>}
+            <span>{on ? <ItemIcon item={itemOf(day)} /> : hol ? <EventIcon id={hol.eventId} emoji={EVENT_BY_ID[hol.eventId].emoji} /> : ov ? <em>{ov === 'off' ? '쉼' : '출근'}</em> : null}</span>
+            {on && day.diary?.mood && <i>{day.diary.mood}</i>}
+            {on && !!day.overtimeMs && <u aria-label="야근" />}
           </button>
         );
       })}
-    </div>
+    </section>
   );
 }
 
-/** 기획서 11, 13. 일일 기록 + 월간 요약 */
-export function Records({
-  state,
-  now,
-  focusDate,
-  onDayOverride,
-  onLeft,
-  onDiary,
-}: {
-  state: AppState;
-  now: number;
-  focusDate?: string;
-  onDayOverride?: (date: string, v: Override) => void;
-  /** 퇴근 시각 기록·수정 (null이면 정시 퇴근) */
-  onLeft?: (date: string, left: string | null) => void;
-  /** 그날의 일기 고치기 */
-  onDiary?: (date: string, patch: Partial<Diary>) => void;
-}) {
-  const [editLeft, setEditLeft] = useState<string | null>(null);
-  const [picked, setPicked] = useState<string | null>(null);
-  const [tab, setTab] = useState<'daily' | 'monthly'>('daily');
-  const d = new Date(now);
-  const [ym, setYm] = useState({ y: d.getFullYear(), m: d.getMonth() + 1 });
-  const [selected, setSelected] = useState<string | undefined>(focusDate);
-
-  const records = Object.values(state.days)
-    .filter((x) => x.clockedOut)
-    .sort((a, b) => b.date.localeCompare(a.date));
-  const current = records.find((r) => r.date === selected) ?? records[0];
-
-  const summary = monthSummary(ym.y, ym.m, state.days);
-  const monthOt = overtimeTotals(state.days, `${ym.y}-${String(ym.m).padStart(2, '0')}`);
-  const monthEnd = `${ym.y}-${String(ym.m).padStart(2, '0')}-31`;
-  const lastSeason = summary.days.at(-1)?.season;
-  const officeDone = new Set(
-    Object.values(state.days)
-      .filter((x) => x.completed && x.season === lastSeason && x.date <= monthEnd)
-      .map((x) => x.workItemIndex),
-  );
-  const shiftMonth = (delta: number) =>
-    setYm(({ y, m }) => {
-      const t = new Date(y, m - 1 + delta, 1);
-      return { y: t.getFullYear(), m: t.getMonth() + 1 };
-    });
-
+/** 고른 날: 출근한 날 */
+function DayCard({ day, state, now, onEditLeft, onDiary }: { day: DailyWork; state: AppState; now: number; onEditLeft: () => void; onDiary: (p: Partial<Diary>) => void }) {
+  const item = itemOf(day);
+  const got = obtained(state, day.date);
+  const [open, setOpen] = useState<string | null>(null);
+  const picked = open ? EVENT_BY_ID[open] : null;
+  const earned = day.clockedOut ? day.earned : earnedAt(day.date, day.schedule, day.hourly, now);
   return (
-    <div className="screen">
-      <header className="screen-head">
-        <h1><TabIcon id="records" /> 기록</h1>
-      </header>
-      <div className="segmented" role="tablist">
-        <button role="tab" aria-selected={tab === 'daily'} className={tab === 'daily' ? 'on' : ''} onClick={() => setTab('daily')}>일일</button>
-        <button role="tab" aria-selected={tab === 'monthly'} className={tab === 'monthly' ? 'on' : ''} onClick={() => setTab('monthly')}>월간</button>
+    <section className="card day-card">
+      <div className="day-top">
+        <span className="day-item"><ItemIcon item={item} /></span>
+        <span>
+          <small>{formatKoreanDate(day.date)}</small>
+          <b>{formatWon(Math.floor(earned))}</b>
+          <small>{day.completed ? `${item.name} 완성` : day.clockedOut ? `${item.name} ${Math.floor(day.progress * 100)}%에서 퇴근` : `${item.name} 만드는 중`}</small>
+        </span>
       </div>
-
-      <CareerCard state={state} />
-      {tab === 'daily' && <StampWeek state={state} now={now} />}
-      {tab === 'daily' &&
-        (records.length === 0 ? (
-          <div className="card center">
-            <p className="big">📭</p>
-            <p className="muted">첫 퇴근을 하면 오늘의 기록이 자동으로 저장돼요.</p>
-          </div>
-        ) : (
-          <>
-            {current && <DailyRecordCard day={current} hamsterName={state.settings?.hamsterName ?? ''} onEditLeft={onLeft ? () => setEditLeft(current.date) : undefined} onDiary={onDiary ? (p) => onDiary(current.date, p) : undefined} />}
-            <ul className="record-list">
-              {records.map((r) => (
-                <li key={r.date}>
-                  <button className={r.date === current?.date ? 'on' : ''} onClick={() => setSelected(r.date)}>
-                    <span>{formatDotDate(r.date)} ({WEEKDAY_KO[weekday(r.date)]})</span>
-                    <span>{r.completed ? <ItemIcon item={itemOf(r)} /> : '⏸️'} {Math.floor(r.progress * 100)}%</span>
-                    <span className="muted">{formatWon(Math.floor(r.earned))}</span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </>
-        ))}
-
-      {tab === 'monthly' && (
-        <>
-          <div className="month-nav">
-            <button className="icon-btn" onClick={() => shiftMonth(-1)} aria-label="이전 달">‹</button>
-            <span>{ym.y}년 {ym.m}월</span>
-            <button className="icon-btn" onClick={() => shiftMonth(1)} aria-label="다음 달">›</button>
-          </div>
-          <section className="card month">
-            <div className="month-title">🐹 {MONTH_EN[ym.m - 1]}</div>
-            <dl className="record-grid">
-              <dt>근무일</dt>
-              <dd>{summary.workDays}일</dd>
-              <dt>근무시간</dt>
-              <dd>{Math.round(summary.workedMs / 3_600_000)}시간</dd>
-              <dt>완성한 작업</dt>
-              <dd>{summary.completed}개</dd>
-              <dt>가챠 획득</dt>
-              <dd>{summary.gacha}개</dd>
-              <dt>총 노동수익</dt>
-              <dd>{formatWon(Math.floor(summary.earned))}</dd>
-              {monthOt.days > 0 && (
-                <>
-                  <dt>야근</dt>
-                  <dd>{monthOt.days}일 · {Math.round(monthOt.ms / 360_000) / 10}시간</dd>
-                </>
-              )}
-              {monthOt.owed > 0 && (
-                <>
-                  <dt>벌었어야 할 돈</dt>
-                  <dd className="owed">{formatWon(Math.floor(monthOt.owed))}</dd>
-                </>
-              )}
-              {monthOt.pay > 0 && (
-                <>
-                  <dt>야근수당</dt>
-                  <dd>{formatWon(Math.floor(monthOt.pay))}</dd>
-                </>
-              )}
-            </dl>
-            <StampCalendar y={ym.y} m={ym.m} state={state} now={now} onPick={onDayOverride ? setPicked : undefined} />
-            {onDayOverride && <p className="muted small">오늘 이후 날짜를 누르면 연차·회사 휴무나 출근일을 직접 정할 수 있어요.</p>}
-          </section>
-          {lastSeason && <OfficeRoom done={officeDone} season={lastSeason} small />}
-        </>
+      {day.clockedOut && (
+        <button type="button" className="day-row" onClick={onEditLeft}>
+          <span>퇴근</span>
+          <b>
+            {day.leftAt ?? day.schedule.workEnd}
+            {day.overtimeMs ? <em>야근 {hours(day.overtimeMs)}시간</em> : null}
+          </b>
+          <small>고치기</small>
+        </button>
       )}
-
-      {editLeft && state.days[editLeft] && onLeft && (
-        <LeftSheet
-          when={formatDotDate(editLeft)}
-          workEnd={state.days[editLeft].schedule.workEnd}
-          onPick={(left) => {
-            onLeft(editLeft, left);
-            setEditLeft(null);
-          }}
-          onLater={() => setEditLeft(null)}
-        />
+      {!!day.overtimePay && <div className="day-row"><span>야근수당</span><b>+{formatWon(Math.floor(day.overtimePay))}</b></div>}
+      {!!day.overtimeOwed && <div className="day-row owed"><span>벌었어야 할 돈</span><b>{formatWon(Math.floor(day.overtimeOwed))}</b></div>}
+      {got.length > 0 && (
+        <div className="day-events">
+          <span>이날 당한 일</span>
+          {got.map((g) => (
+            <button key={g.at} type="button" className={open === g.eventId ? 'on' : ''} aria-label={EVENT_BY_ID[g.eventId].name} onClick={() => setOpen(open === g.eventId ? null : g.eventId)}>
+              <EventIcon id={g.eventId} emoji={EVENT_BY_ID[g.eventId].emoji} />
+            </button>
+          ))}
+        </div>
       )}
-
-      {picked && state.settings && onDayOverride && (
-        <DaySheet
-          date={picked}
-          settings={state.settings}
-          locked={!!state.days[picked]?.clockedOut}
-          onPick={(v) => {
-            onDayOverride(picked, v);
-            setPicked(null);
-          }}
-          onClose={() => setPicked(null)}
-        />
-      )}
-    </div>
+      {picked && <p className="day-event"><b>{picked.name}</b> {picked.description}</p>}
+      {day.clockedOut && <DiaryEditor diary={day.diary} onChange={onDiary} label="그날 기분" />}
+      {day.clockedOut && day.completed && day.comment && <p className="day-comment">“{speciesWord(day.comment, state.custom.species)}”</p>}
+    </section>
   );
 }
 
-/** 날짜를 눌렀을 때: 쉬는 날 / 출근하는 날 직접 정하기 */
-function DaySheet({
-  date,
-  settings,
-  locked,
-  onPick,
-  onClose,
-}: {
-  date: string;
-  settings: Settings;
-  locked: boolean;
-  onPick: (v: Override) => void;
-  onClose: () => void;
-}) {
-  useBackHandler(true, onClose);
+/** 고른 날: 쉬는 날이거나 아직 안 온 날. 연차·휴무를 여기서 바로 정한다 */
+function PlanCard({ date, today, state, settings, onPick }: { date: string; today: string; state: AppState; settings: Settings; onPick: (v: Override) => void }) {
   const ov = settings.dayOverrides?.[date];
   const base = isWorkday(date, { ...settings, dayOverrides: undefined });
-  const hol = holidayName(date);
+  const works = ov ? ov === 'on' : base;
+  const past = date < today;
+  const got = obtained(state, date);
+  const why = holidayName(date) ?? (ov === 'off' ? '직접 정한 휴무' : ov === 'on' ? '직접 정한 출근' : null);
   return (
-    <div className="overlay" role="dialog" aria-modal="true" aria-label="날짜 설정" onClick={onClose}>
-      <div className="sheet" onClick={(e) => e.stopPropagation()}>
-        <h3>{formatKoreanDate(date)}</h3>
-        <p className="muted">
-          기본: {base ? '출근하는 날' : `쉬는 날${hol ? ` (${hol})` : ''}`}
-          {ov && ` → 직접 ${ov === 'off' ? '쉬는 날' : '출근하는 날'}로 정함`}
-        </p>
-        {locked ? (
-          <p className="muted small">이미 퇴근한 날은 바꿀 수 없어요.</p>
-        ) : (
-          <>
-            {(ov ? ov === 'on' : base) ? (
-              <button className="btn primary" onClick={() => onPick(base ? 'off' : null)}>
-                🏖️ 이 날 쉬어요 (연차·회사 휴무)
-              </button>
-            ) : (
-              <button className="btn primary" onClick={() => onPick(base ? null : 'on')}>
-                💼 이 날 출근해요
-              </button>
-            )}
-            {ov && (
-              <button className="btn ghost" onClick={() => onPick(null)}>
-                기본으로 되돌리기
-              </button>
-            )}
-          </>
+    <section className="card plan-card">
+      <span className="plan-me">
+        <HamsterSprite custom={state.custom} pose={{ pose: 'front', action: works ? (past ? 'think' : 'doom') : 'cheer' }} />
+      </span>
+      <span className="plan-text">
+        <small>{formatKoreanDate(date)}{why && ` · ${why}`}</small>
+        <b>{works ? (past ? '기록이 없어요' : '출근하는 날') : past ? '쉬었어요' : '쉬는 날!'}</b>
+        {got.map((g) => (
+          <span key={g.at} className="plan-event"><EventIcon id={g.eventId} emoji={EVENT_BY_ID[g.eventId].emoji} /> {EVENT_BY_ID[g.eventId].name}</span>
+        ))}
+        {!past && (
+          <button type="button" className="mini-btn" onClick={() => onPick(ov ? null : base ? 'off' : 'on')}>
+            {works ? '🏖️ 쉬는 날로 바꾸기' : '💼 출근하는 날로 바꾸기'}
+          </button>
         )}
-        <button className="btn ghost" onClick={onClose}>
-          닫기
-        </button>
-      </div>
-    </div>
+      </span>
+    </section>
   );
 }
 
-/** 지금까지의 누적 — 오래 쓸수록 쌓이는 숫자와 다음 해금 */
-function CareerCard({ state }: { state: AppState }) {
+/** 지금까지: 직급과 최고 기록 */
+function Career({ state, onPick }: { state: AppState; onPick: (date: string) => void }) {
   const c = careerStats(state.days, state.settings?.dayOverrides);
+  if (!c.completedDays) return null;
   const ot = overtimeTotals(state.days);
-  const p = playerProgress(state);
-  const next = nextUnlock(p);
+  const next = CAREER_TITLES.find((t) => t.n > c.completedDays);
+  const from = [...CAREER_TITLES].reverse().find((t) => t.n <= c.completedDays)!.n;
+  const best = bestOf(state.days);
   return (
-    <section className="card career">
-      <div className="career-title">🏅 {careerTitle(c.completedDays, state.custom.species)}</div>
-      <div className="career-grid">
-        <div>
-          <b>{c.completedDays}</b>
-          <small>출근일</small>
-        </div>
-        <div>
-          <b>{c.streak}</b>
-          <small>연속 출근</small>
-        </div>
-        <div>
-          <b>{Math.round(c.workedHours)}</b>
-          <small>근무 시간</small>
-        </div>
-        <div className="wide">
-          <b>{formatWon(Math.floor(c.earned))}</b>
-          <small>지금까지 번 돈</small>
-        </div>
-        {ot.owed > 0 && (
-          <div className="wide owed">
-            <b>{formatWon(Math.floor(ot.owed))}</b>
-            <small>벌었어야 할 돈 (야근 {Math.round(ot.ms / 360_000) / 10}시간)</small>
-          </div>
-        )}
-        {ot.pay > 0 && (
-          <div className="wide">
-            <b>{formatWon(Math.floor(ot.pay))}</b>
-            <small>야근수당 (야근 {Math.round(ot.ms / 360_000) / 10}시간)</small>
-          </div>
-        )}
+    <section className="card career-card">
+      <div className="career-top">
+        <span>
+          <small>지금 직급</small>
+          <b>{careerTitle(c.completedDays, state.custom.species)}</b>
+        </span>
+        {next && <em>{speciesWord(next.title, state.custom.species)}까지 {next.n - c.completedDays}일</em>}
       </div>
-      {next && (
-        <p className="muted small career-next">
-          다음 해금: {next.emoji} {next.label} — {next.remaining}일 더 출근하면 열려요
-        </p>
+      {next && <span className="near-bar"><i style={{ width: `${((c.completedDays - from) / (next.n - from)) * 100}%` }} /></span>}
+      <dl className="career-list">
+        <div><dt>지금까지 번 돈</dt><dd>{formatWon(Math.floor(c.earned))}</dd></div>
+        <div><dt>출근</dt><dd>{c.completedDays}일 <small>{Math.round(c.workedHours).toLocaleString('ko-KR')}시간</small></dd></div>
+        <div><dt>연속 출근</dt><dd>{c.streak}일째</dd></div>
+        {ot.pay > 0 && <div><dt>야근수당</dt><dd>{formatWon(Math.floor(ot.pay))}</dd></div>}
+        {ot.owed > 0 && <div className="owed"><dt>벌었어야 할 돈</dt><dd>{formatWon(Math.floor(ot.owed))}</dd></div>}
+      </dl>
+      {(best.late || best.unlucky) && (
+        <div className="best">
+          {best.late && <button type="button" onClick={() => onPick(best.late!.date)}><small>제일 늦은 퇴근</small><b>{best.late.leftAt}</b><em>{formatKoreanDate(best.late.date)}</em></button>}
+          {best.unlucky && <button type="button" onClick={() => onPick(best.unlucky!.date)}><small>제일 다사다난한 날</small><b>이벤트 {best.unlucky.n}개</b><em>{formatKoreanDate(best.unlucky.date)}</em></button>}
+        </div>
       )}
     </section>
   );

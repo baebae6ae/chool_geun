@@ -230,6 +230,25 @@ export function unlockText(u: Unlock): string {
   }
 }
 
+/** 해금까지 얼마나 왔는지: 0~1과 '12/25' 같은 글 */
+export function unlockProgress(u: Unlock, p: Progress): { k: number; text: string } {
+  const of = (v: number, n: number) => ({ k: Math.min(1, v / n), text: `${Math.min(v, n)}/${n}` });
+  switch (u.kind) {
+    case 'default':
+      return { k: 1, text: '' };
+    case 'completed':
+      return of(p.completed, u.n);
+    case 'collected':
+      return of(p.collected, u.n);
+    case 'rarity':
+      return { k: 0, text: '' };
+    case 'earned':
+      return { k: Math.min(1, p.earned / u.won), text: `${Math.floor(p.earned / 10_000).toLocaleString('ko-KR')}/${(u.won / 10_000).toLocaleString('ko-KR')}만` };
+    case 'season':
+      return of(p.seasonDays?.[u.event] ?? 0, u.days);
+  }
+}
+
 export function rarityIndex(r: Rarity): number {
   return RARITY_ORDER.indexOf(r);
 }
