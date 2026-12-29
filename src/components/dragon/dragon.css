@@ -23,11 +23,11 @@
 .dragon.write .dr-loom { animation: dr-emerge 1.4s cubic-bezier(.2, .7, .2, 1) backwards, dr-breathe 5s 1.4s ease-in-out infinite; }
 @keyframes dr-emerge { from { transform: translateY(6%); filter: brightness(0); } }
 
-.dragon .dr-write { position: absolute; left: 0; right: 0; bottom: 0; z-index: 20; display: grid; gap: 14px; max-width: 460px; margin: 0 auto; padding: 90px 20px calc(26px + env(safe-area-inset-bottom)); background: linear-gradient(transparent, rgba(6, 3, 4, 0.9) 34%); animation: dr-rise 0.5s 0.5s ease-out backwards; }
+.dragon .dr-write { position: absolute; left: 0; right: 0; bottom: 0; z-index: 20; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; max-width: 460px; margin: 0 auto; padding: 90px 20px calc(26px + env(safe-area-inset-bottom)); background: linear-gradient(transparent, rgba(6, 3, 4, 0.9) 34%); animation: dr-rise 0.5s 0.5s ease-out backwards; }
 @keyframes dr-rise { from { opacity: 0; transform: translateY(18px); } }
 .dragon .dr-write label { font: 800 1.5rem/1.3 'Stone Carve', 'Nanum Myeongjo', serif; text-align: center; color: #ffe2c0; text-shadow: 0 0 18px rgba(255, 90, 20, 0.7), 0 2px 4px #000; }
 .dragon .dr-field { display: flex; gap: 8px; }
-.dragon .dr-field input { flex: 1; min-width: 0; height: 52px; padding: 0 16px; border: 1.5px solid #7d3c1f; border-radius: 12px; background: rgba(14, 7, 6, 0.9); color: #ffe9d2; font: 800 1.12rem 'Stone Carve', 'Nanum Myeongjo', serif; user-select: text; -webkit-user-select: text; caret-color: #ff8a2a; }
+.dragon .dr-field input { flex: 1 1 0; width: 0; min-width: 0; height: 52px; padding: 0 16px; border: 1.5px solid #7d3c1f; border-radius: 12px; background: rgba(14, 7, 6, 0.9); color: #ffe9d2; font: 800 1.12rem 'Stone Carve', 'Nanum Myeongjo', serif; user-select: text; -webkit-user-select: text; caret-color: #ff8a2a; }
 .dragon .dr-field input:focus { outline: none; border-color: #ff8a2a; box-shadow: 0 0 0 3px rgba(255, 110, 30, 0.25); }
 .dragon .dr-field button { flex: none; height: 52px; padding: 0 18px; border: 0; border-radius: 12px; background: linear-gradient(#ff8b32, #d43c0c); color: #fff; font: 800 1.05rem 'Stone Carve', 'Nanum Myeongjo', serif; }
 .dragon .dr-field button:disabled { background: #3b2721; color: #9d857a; }
@@ -43,9 +43,9 @@
 .dragon .dr-hold { transform: scale(var(--grow)); transform-origin: 50% 94.4%; animation: dr-flash 0.6s ease-out; }
 @keyframes dr-flash { from { filter: brightness(3.5) saturate(0.5); } }
 
-.dragon .dr-title { position: absolute; left: 12px; right: 12px; top: calc(4% + env(safe-area-inset-top)); z-index: 10; display: grid; justify-items: center; gap: 2px; max-width: calc(var(--vh) * 0.5625); margin: 0 auto; padding-top: 22px; text-align: center; font-family: 'Stone Carve', 'Nanum Myeongjo', serif; text-shadow: 0 0 22px rgba(255, 90, 16, 0.85), 0 2px 6px #000, 0 0 2px #000; color: #ffeeda; pointer-events: none; animation: dr-stamp 0.45s 0.35s cubic-bezier(.2, 1.3, .4, 1) backwards; }
+.dragon .dr-title { position: absolute; left: 12px; right: 12px; top: calc(4% + env(safe-area-inset-top)); z-index: 10; display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; max-width: calc(var(--vh) * 0.5625); margin: 0 auto; padding-top: 22px; text-align: center; font-family: 'Stone Carve', 'Nanum Myeongjo', serif; text-shadow: 0 0 22px rgba(255, 90, 16, 0.85), 0 2px 6px #000, 0 0 2px #000; color: #ffeeda; pointer-events: none; animation: dr-stamp 0.45s 0.35s cubic-bezier(.2, 1.3, .4, 1) backwards; }
 .dragon .dr-title small { font-size: 1rem; font-weight: 800; letter-spacing: 0.35em; margin-right: -0.35em; color: #ffb27c; }
-.dragon .dr-title b { font-weight: 800; font-size: clamp(1.4rem, 6.6vw, 2rem); line-height: 1.25; word-break: keep-all; }
+.dragon .dr-title b { font-weight: 800; font-size: clamp(1.4rem, 6.6vw, 2rem); line-height: 1.25; word-break: keep-all; overflow-wrap: anywhere; }
 .dragon.face .dr-title b { font-size: clamp(2rem, 11vw, 3.2rem); letter-spacing: 0.04em; }
 .dragon .dr-title.low { top: auto; bottom: 0; padding: 90px 0 calc(9% + env(safe-area-inset-bottom)); left: 0; right: 0; background: linear-gradient(transparent, rgba(6, 3, 4, 0.92) 55%); animation-delay: 1.3s; }
 .dragon .dr-title.low b + b { color: #ffa45c; }
@@ -56,6 +56,7 @@
 .dragon .dr-foot { transform: translateY(-76%); animation: dr-foot-in 0.5s ease-out, dr-hover 2.2s 0.5s ease-in-out infinite; will-change: transform; }
 @keyframes dr-foot-in { from { transform: translateY(-105%); } }
 @keyframes dr-hover { 50% { transform: translateY(-73.5%); } }
+.dragon .dr-flip { position: absolute; inset: 0; transform: scaleX(-1); pointer-events: none; }
 .dragon .dr-tail { transform: translateX(calc(70% / var(--tw))); animation: dr-sway 2.4s ease-in-out infinite alternate; transform-origin: 100% 30%; will-change: transform; }
 @keyframes dr-sway { from { transform: translateX(calc(72% / var(--tw))) rotate(-2deg); } to { transform: translateX(calc(64% / var(--tw))) rotate(4deg); } }
 

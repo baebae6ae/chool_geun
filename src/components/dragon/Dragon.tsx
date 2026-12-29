@@ -9,14 +9,14 @@ import type { AppState } from '../../domain/types';
 import { useBackHandler } from '../../backStack';
 import { buzz } from '../../haptics';
 import { happyMoment } from '../../happy';
-import { LAYERS, MOUTH, type Layer } from './art';
+import { ART_V, LAYERS, MOUTH, type Layer } from './art';
 import { engrave, loadStoneFont } from './engrave';
 import { createFire } from './fire';
 import { H, Stage, W, type Pt } from './stage';
 import './dragon.css';
 
 const BASE: string = import.meta.env.BASE_URL ?? './';
-const url = (n: Layer) => `${BASE}dragon/${n}.webp`;
+const url = (n: Layer) => `${BASE}dragon/${n}.webp?v=${ART_V}`;
 const cache = new Map<Layer, Promise<HTMLImageElement>>();
 /** 그림을 미리 풀어 둔다 (장면이 바뀔 때 깜빡이지 않게) */
 function load(n: Layer): Promise<HTMLImageElement> {
@@ -60,7 +60,14 @@ export function Dragon({ state, now, onBurn, onClose, wish, way: forced }: Props
     const s = new Stage(cv.current!, root.current!);
     stage.current = s;
     (['bg', 'bolt', 'stone', 'loom', 'eye', 'hold'] as Layer[]).forEach(load);
-    return () => s.stop();
+    // 폰 맨 위 시계 줄도 밤하늘 색으로
+    const bar = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+    const was = bar?.content;
+    if (bar) bar.content = '#1b1e29';
+    return () => {
+      s.stop();
+      if (bar && was) bar.content = was;
+    };
   }, []);
 
   const start = useCallback(async (raw: string) => {
@@ -128,7 +135,7 @@ export function Dragon({ state, now, onBurn, onClose, wish, way: forced }: Props
           {phase === 'fall' && <Img n="bolt" className="dr-bolt" />}
           {(phase === 'write' || (phase === 'act' && way !== 'stomp')) && <Img n="loom" className="dr-loom" />}
           {phase === 'act' && way === 'fire' && <Img n="roar" className="dr-roar" />}
-          {phase === 'act' && way === 'tail' && <Img n="tail" className="dr-tail" />}
+          {phase === 'act' && way === 'tail' && <div className="dr-flip"><Img n="tail" className="dr-tail" /></div>}
           <canvas ref={cv} className="dr-canvas" />
           {phase === 'face' && <Img n="hold" className="dr-hold" />}
           {phase === 'act' && way === 'claw' && <Img n="claw" className="dr-claw" />}
@@ -338,14 +345,18 @@ function Act({ way, stage, mask, root, onDone }: { way: Way; stage: Stage; mask:
     busy.current = ended.current = true;
     const t = el('.dr-tail')!;
     t.style.animation = 'none';
-    // 그림은 오른쪽에서 들어온다. 오른쪽으로 밀면 뒤집어 왼쪽에서
-    const put = (x: number, r: number) => (t.style.transform = `scaleX(${dir < 0 ? 1 : -1}) translateX(${x / LAYERS.tail.w}%) rotate(${r}deg)`);
-    await stage.tween(260, (k) => put(86 + k * 14, 8 * k));
-    await stage.tween(130, (k) => put(100 - 78 * k * k, 8 - 6 * k));
+    // x: 그림을 무대 너비의 몇 %만큼 밖으로 뺄지. -30보다 작으면 꼬리의 잘린 밑동이 화면에 들어온다
+    const put = (x: number, r: number) => (t.style.transform = `translateX(${x / LAYERS.tail.w}%) rotate(${r}deg)`);
+    // 꼬리는 왼쪽에서 기다린다. 왼쪽으로 밀면 얼른 빠져서 오른쪽에서 들어온다
+    const back = dir > 0 ? 100 : 140;
+    await stage.tween(dir > 0 ? 240 : 170, (k) => put(68 + k * (back - 68), 1 + 7 * k));
+    if (dir < 0) t.parentElement!.style.transform = 'none';
+    await stage.tween(130, (k) => put(back - (back - 22) * k * k, 8 - 6 * k));
     buzz([110, 30, 60]);
     const fly = stage.launch(dir < 0 ? -1 : 1);
-    await stage.tween(260, (k) => put(22 - 62 * (1 - (1 - k) ** 2), 2 - 14 * k));
-    await stage.tween(420, (k) => put(-40 + 150 * k * k, -12));
+    await stage.tween(260, (k) => put(22 - 44 * (1 - (1 - k) ** 2), 2 - 12 * k));
+    await stage.tween(420, (k) => put(-22 + 172 * k * k, -10));
+    t.style.visibility = 'hidden';
     await fly;
     stage.wait(750).then(onDone);
   };

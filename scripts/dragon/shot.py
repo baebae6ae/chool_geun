@@ -19,10 +19,11 @@ if name=='tie':
     T=(-.20,-.35,6.0); W=dragon_build(M,[(0,2.4,2.4),(.05,2.0,3.5),(.35,1.8,4.8),(.42,1.2,5.8),(.22,.45,6.15)],T,(-.60,-.76,-.24),.035,[Hand((1.42,.02,4.02),(-.88,-.18,.30),(-.42,.62,-.55),(.30,-.25,.90),el=(2.35,.55,2.85),sh=(1.45,1.5,3.4),sz=.95,spread=.27),rest(-1)],HS=1.5,tie=(4.60,2.35))
     camera((-.10,-9.6,4.1),(.05,0,4.62),50)
 if name=='claw':
-    h=Hand((.75,-1.2,5.35),(-.42,-.25,-.86),(-.30,.72,-.62),(.86,-.10,-.45),sz=2.5,n=4,spread=.27,el=(3.1,-.6,8.6),r=(.8,.78,.52),claw=.75); B=Surf(h.sdf,(-2.6,-4.2,1.2),(3.9,1.6,9.2),.052)
-    ob=mesh('hand',B.v,B.f,M['skin']); add_attr(ob,'glow',vein(B.v,1.2,.15)*.9); P=B.sample(120000); P=P[(vein(P,1.2,.15)<.28)&(P[:,1]<.6)]; dd=np.linalg.norm(P-h.pc,axis=1); P,rad,_=poisson(P,np.clip(.075+dd*.028,.08,.16)); D=np.where((np.linalg.norm(P-h.wr,axis=1)>np.linalg.norm(P-h.f[1][1],axis=1))[:,None],h.d+h.dn*.4,h.d); scales(P,B.n(P),D,rad*1.32,M['scale'],.24)
+    h=Hand((.75,-1.2,5.35),(-.42,-.25,-.86),(-.30,.72,-.62),(.86,-.10,-.45),sz=2.5,n=4,spread=.27,el=(5.45,0.,11.85),r=(1.1,1.04,.52),claw=.75); e0=V(3.1,-.6,8.6); B=Surf(h.sdf,(-2.6,-4.2,1.2),(6.6,2.0,13.0),.055)
+    WW,HH=int(WW*1.4),int(HH*1.3); s.render.resolution_x,s.render.resolution_y=WW,HH; cd=s.camera.data; cd.sensor_fit='VERTICAL'; cd.sensor_height=36*1.3; cd.shift_x=.2*WW/1.4/HH; cd.shift_y=.15/1.3; print('tip',[proj(c[-1]) for *_,c in h.f])
+    ob=mesh('hand',B.v,B.f,M['skin']); add_attr(ob,'glow',vein(B.v,1.2,.15)*.9); P=B.sample(230000); P=P[(vein(P,1.2,.15)<.28)&(P[:,1]<.6)]; dd=np.linalg.norm(P-h.pc,axis=1); P,rad,_=poisson(P,np.clip(.075+dd*.028,.08,.16)); D=np.where((np.linalg.norm(P-h.wr,axis=1)>np.linalg.norm(P-h.f[1][1],axis=1))[:,None],h.d+h.dn*.4,h.d); scales(P,B.n(P),D,rad*1.32,M['scale'],.24)
     H=h.claws(); ax=nrm(h.wr-h.el); up=nrm(-h.dn-ax*(-h.dn@ax))
-    for t in(.35,.6,.85): p=h.el+(h.wr-h.el)*t+up*(.72-.22*t); H.append(spike([p,p+up*.6-ax*.2,p+up*.85-ax*1.0],.2))
+    for t in(-.65,-.4,-.15,.1,.35,.6,.85): p=e0+(h.wr-e0)*t+up*(.72-.22*t); H.append(spike([p,p+up*.6-ax*.2,p+up*.85-ax*1.0],.2))
     for b,m_,t,c in h.f: 
         for q in(b,m_): H.append(spike([q-h.dn*.22,q-h.dn*.5-h.d*.1,q-h.dn*.62-h.d*.5],.11))
     v,f=join(H); mesh('cl',v,f,M['horn'])
