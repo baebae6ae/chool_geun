@@ -8,6 +8,7 @@ import type { AppState, GoalIcon, Settings } from '../domain/types';
 import { buzz } from '../haptics';
 import { now as clockNow } from '../store';
 import { GoalIconArt } from './GoalIconArt';
+import { HamsterSprite } from './hamster/HamsterSprite';
 
 type S = AppState & { settings: Settings };
 
@@ -27,7 +28,13 @@ export function GoalCard({ state, now, onState, onBought }: { state: S; now: num
                 <b>{g.name}</b>
                 <small>{formatWon(g.price)}</small>
               </span>
-              <span className="goal-bar"><i style={{ width: `${Math.max(3, p.k * 100)}%` }} /></span>
+              <span className="goal-bar">
+                <i style={{ width: `${Math.max(3, p.k * 100)}%` }} />
+                {/* 갖고 싶은 것을 향해 막대 위를 걸어간다 */}
+                <span className="goal-runner" style={{ left: `${Math.min(96, Math.max(5, p.k * 100))}%` }} aria-hidden>
+                  <HamsterSprite custom={state.custom} pose={done ? { pose: 'front', action: 'cheer' } : { pose: 'side', action: 'walk' }} still />
+                </span>
+              </span>
               <span className="goal-say">
                 {done ? (
                   <b>다 벌었어요! 이제 사도 돼요</b>

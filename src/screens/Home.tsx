@@ -28,6 +28,7 @@ import { pickOvertimeBubble, pickOvertimeQuote, pickTimeBubble, quotePhase } fro
 import { ShareSheet, type TimeBand } from '../components/ShareSheet';
 import { restDailyPay, restEarnedAt } from '../domain/rest';
 import { GoalCard } from '../components/GoalCard';
+import { earRise, FaceEars, furCard, Peek } from '../components/FaceEars';
 import { pileLine, pileOf, noteUnit } from '../domain/pile';
 import { pinWidget, widgetAvailable } from '../widgetSync';
 import { activeSeason, seasonRangeText } from '../domain/seasons';
@@ -478,7 +479,7 @@ export function Home({ state, now, onOpenSettings, onRare, clock = false, onStat
 
   const quoteBlock = (
     <>
-      <QuoteCard dateKey={key} off={!working} payday={payD === 0} comfort={comfort} species={custom.species} />
+      <QuoteCard dateKey={key} off={!working} payday={payD === 0} comfort={comfort} species={custom.species} custom={custom} />
       <div className="chip-row">
         <button type="button" className="chip-btn" onClick={askComfort}>
           힘들어요
@@ -531,7 +532,13 @@ export function Home({ state, now, onOpenSettings, onRare, clock = false, onStat
         )}
       </header>
 
-      <div className={`hero-money ${off && !otActive ? 'rest' : ''} ${money >= 1_000_000 ? 'long' : ''}`}>
+      <div
+        className={`hero-money ${off && !otActive ? 'rest' : ''} ${money >= 1_000_000 ? 'long' : ''}`}
+        style={{ '--fur': furCard(custom), '--ear': `${earRise(custom)}px` } as React.CSSProperties}
+      >
+        <span className="hero-back" aria-hidden />
+        <FaceEars custom={custom} />
+        <span className="hero-face" aria-hidden><i /><i /></span>
         <div className="hero-money-label">{moneyLabel}</div>
         <div className="hero-money-value" aria-live="off">
           <MoneyTicker
@@ -764,6 +771,7 @@ export function Home({ state, now, onOpenSettings, onRare, clock = false, onStat
               )}
             </div>
             <div className="quote-card" role="note">
+              <Peek custom={custom} action="doom" />
               <span className="quote-label">야근 한마디</span>
               <span className="quote-text">{speciesWord(pickOvertimeQuote(otDate ?? key), custom.species)}</span>
             </div>

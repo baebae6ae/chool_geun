@@ -2026,7 +2026,6 @@ select {
   from { opacity: 0.2; transform: translateY(4px); }
 }
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) .quote-card { background: transparent; }
   :root:not([data-theme='light']) .bc-time { text-shadow: none; }
 }
 
@@ -2134,10 +2133,6 @@ select {
 .quote-card.comfort { border-color: #e48fa3; background: rgba(255, 236, 241, 0.75); }
 .quote-card.comfort .quote-label { color: #b5476a; }
 .app.clock .chip-row { display: none; }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) .chip-btn { background: var(--card); }
-  :root:not([data-theme='light']) .quote-card.comfort { background: rgba(120, 50, 70, 0.25); }
-}
 
 /* 번 돈: 숫자 한 칸씩 고정 폭으로 굴러간다 */
 .money-live { display: inline-flex; align-items: baseline; justify-content: center; }

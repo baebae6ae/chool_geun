@@ -15,6 +15,7 @@ import { Home } from './screens/Home';
 import { Office } from './screens/Office';
 import { Records } from './screens/Records';
 import { SettingsForm } from './screens/SettingsForm';
+import { FaceEars, furCard } from './components/FaceEars';
 import { getState, inAppBrowser, now as clockNow, resetState, setState, storageOk, useAppState, useNow } from './store';
 import { TabIcon, type IconId } from './components/TabIcon';
 import { PaydayCinema } from './components/payday/PaydayCinema';
@@ -345,6 +346,7 @@ export function App() {
           <button
             key={t.id}
             className={tab === t.id && !showSettings ? 'on' : ''}
+            style={tab === t.id && !showSettings ? { background: furCard(state.custom) } : undefined}
             onClick={() => {
               setShowSettings(false);
               setRecordFocus(undefined);
@@ -353,6 +355,7 @@ export function App() {
             }}
             aria-current={tab === t.id ? 'page' : undefined}
           >
+            {tab === t.id && !showSettings && <FaceEars custom={state.custom} mini />}
             <span className="tab-icon"><TabIcon id={t.icon} /></span>
             <span className="tab-label">{t.label}</span>
           </button>

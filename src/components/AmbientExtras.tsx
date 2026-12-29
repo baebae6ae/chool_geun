@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { now as clockNow } from '../store';
 import { pickComfort, pickQuote } from '../domain/quotes';
 import { speciesWord } from '../domain/customization';
-import type { Species } from '../domain/types';
+import type { Customization, Species } from '../domain/types';
+import { Peek } from './FaceEars';
 
 const p2 = (n: number) => String(n).padStart(2, '0');
 
@@ -136,7 +137,9 @@ export function QuoteCard({
   payday,
   comfort = 0,
   species,
+  custom,
 }: {
+  custom: Customization;
   species?: Species;
   dateKey: string;
   off: boolean;
@@ -154,6 +157,7 @@ export function QuoteCard({
       role={showComfort ? 'button' : 'note'}
       aria-label={showComfort ? '햄스터의 위로, 누르면 한마디로 돌아가요' : '오늘의 한마디'}
     >
+      <Peek custom={custom} action={showComfort ? 'hug' : 'idle'} />
       <span className="quote-label">{showComfort ? '햄스터의 위로' : '오늘의 한마디'}</span>
       <span className="quote-text" key={showComfort ? comfort : 0}>
         {text}
