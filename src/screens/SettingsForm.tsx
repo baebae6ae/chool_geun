@@ -1,11 +1,10 @@
 import { useRef, useState } from 'react';
 import { lastBackupAt, loadBackupFile, saveBackup } from '../backup';
 import { isNative, PRIVACY_URL } from '../platform';
-import { HamsterSprite } from '../components/hamster/HamsterSprite';
 import { formatWon } from '../domain/records';
 import { hourlyWage, netOptionsOf, validateSchedule } from '../domain/schedule';
 import { estimateNet } from '../domain/tax';
-import type { Customization, Settings } from '../domain/types';
+import type { Settings } from '../domain/types';
 import { TabIcon } from '../components/TabIcon';
 import { ContactLink } from '../components/ContactLink';
 import { openSheet } from '../sheets';
@@ -33,17 +32,15 @@ export const DEFAULT_SETTINGS: Settings = {
 };
 
 interface Props {
-  initial: Settings | null;
-  custom: Customization;
+  initial: Settings;
   onSave: (s: Settings) => void;
   onCancel?: () => void;
   onReset?: () => void;
 }
 
-/** 기획서 14. 사용자 설정 (최초 실행 시 온보딩 겸용) */
-export function SettingsForm({ initial, custom, onSave, onCancel, onReset }: Props) {
-  const onboarding = !initial;
-  const [s, setS] = useState<Settings>(initial ?? DEFAULT_SETTINGS);
+/** 기획서 14. 사용자 설정 (첫 실행은 Onboarding) */
+export function SettingsForm({ initial, onSave, onCancel, onReset }: Props) {
+  const [s, setS] = useState<Settings>(initial);
   const [error, setError] = useState<string | null>(null);
   const set = <K extends keyof Settings>(k: K, v: Settings[K]) => setS((prev) => ({ ...prev, [k]: v }));
   /** 연봉·계산 조건이 바뀌면 직접 고친 세후 월급은 버리고 다시 자동 계산 */
@@ -79,23 +76,10 @@ export function SettingsForm({ initial, custom, onSave, onCancel, onReset }: Pro
 
   return (
     <form className="screen settings" onSubmit={submit}>
-      {onboarding ? (
-        <div className="onboarding-hero">
-          <div className="onboarding-hamster">
-            <HamsterSprite custom={custom} pose={{ pose: 'front', action: 'wave' }} />
-          </div>
-          <h1>햄스터 출근일지</h1>
-          <p>
-            출근하고 그냥 켜두세요. 햄스터가 알아서 일하고 놀고 쉬는 동안 <b>번 돈이 실시간으로</b> 쌓이고, 퇴근하면
-            하루가 저장돼요.
-          </p>
-        </div>
-      ) : (
-        <header className="screen-head">
-          <h1><TabIcon id="settings" /> 설정</h1>
-          {onCancel && <button type="button" className="icon-btn" onClick={onCancel} aria-label="닫기">✕</button>}
-        </header>
-      )}
+      <header className="screen-head">
+        <h1><TabIcon id="settings" /> 설정</h1>
+        {onCancel && <button type="button" className="icon-btn" onClick={onCancel} aria-label="닫기">✕</button>}
+      </header>
 
       <section className="card form">
         <div className="card-label">필수</div>
@@ -281,26 +265,24 @@ export function SettingsForm({ initial, custom, onSave, onCancel, onReset }: Pro
       </section>
 
       {error && <p className="error" role="alert">{error}</p>}
-      <button type="submit" className="btn primary big-btn">{onboarding ? '🐹 출근 시작하기' : '저장'}</button>
+      <button type="submit" className="btn primary big-btn">저장</button>
 
-      {widgetAvailable && !onboarding && <WidgetCard />}
+      {widgetAvailable && <WidgetCard />}
 
-      <BackupCard onboarding={onboarding} />
+      <BackupCard />
 
-      {!onboarding && (
-        <section className="card cheer-card">
-          <div className="card-label">📮 제보 · ☕ 응원</div>
-          <p className="muted small">겪은 썰이나 어이없는 대화를 보내 주시면 각색해서 앱에 실어 드려요. 재밌게 쓰고 계시다면 개발자를 응원해 주세요!</p>
-          <div className="chip-row">
-            <button type="button" className="chip-btn" onClick={() => openSheet('report')}>
-              📮 제보하기
-            </button>
-            <button type="button" className="chip-btn" onClick={() => openSheet('support')}>
-              ☕ 응원하기
-            </button>
-          </div>
-        </section>
-      )}
+      <section className="card cheer-card">
+        <div className="card-label">📮 제보 · ☕ 응원</div>
+        <p className="muted small">겪은 썰이나 어이없는 대화를 보내 주시면 각색해서 앱에 실어 드려요. 재밌게 쓰고 계시다면 개발자를 응원해 주세요!</p>
+        <div className="chip-row">
+          <button type="button" className="chip-btn" onClick={() => openSheet('report')}>
+            📮 제보하기
+          </button>
+          <button type="button" className="chip-btn" onClick={() => openSheet('support')}>
+            ☕ 응원하기
+          </button>
+        </div>
+      </section>
 
       <footer className="app-info">
         <p>
@@ -359,7 +341,7 @@ function WidgetCard() {
   );
 }
 
-function BackupCard({ onboarding }: { onboarding: boolean }) {
+function BackupCard() {
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const last = lastBackupAt();
   const pick = useRef<HTMLInputElement>(null);
@@ -373,7 +355,7 @@ function BackupCard({ onboarding }: { onboarding: boolean }) {
   };
   const load = async (f: File | undefined) => {
     if (!f) return;
-    if (!onboarding && !confirm('지금 기록이 백업 파일 내용으로 바뀌어요. 계속할까요?')) return;
+    if (!confirm('지금 기록이 백업 파일 내용으로 바뀌어요. 계속할까요?')) return;
     try {
       await loadBackupFile(f);
       setMsg({ ok: true, text: '불러왔어요!' });
@@ -385,19 +367,15 @@ function BackupCard({ onboarding }: { onboarding: boolean }) {
 
   return (
     <section className="card backup-card">
-      <div className="card-label">{onboarding ? '이전 기록이 있나요?' : '백업'}</div>
-      {!onboarding && (
-        <p className="muted small">
-          기록은 이 기기에만 저장돼서, 폰을 바꾸거나 브라우저 데이터를 지우면 사라져요. 파일로 저장해 두면 언제든 되살릴 수 있어요.
-          {last ? ` 마지막 백업: ${new Date(last).toLocaleDateString('ko-KR')}` : ' 아직 백업한 적이 없어요.'}
-        </p>
-      )}
+      <div className="card-label">백업</div>
+      <p className="muted small">
+        기록은 이 기기에만 저장돼서, 폰을 바꾸거나 브라우저 데이터를 지우면 사라져요. 파일로 저장해 두면 언제든 되살릴 수 있어요.
+        {last ? ` 마지막 백업: ${new Date(last).toLocaleDateString('ko-KR')}` : ' 아직 백업한 적이 없어요.'}
+      </p>
       <div className="backup-actions">
-        {!onboarding && (
-          <button type="button" className="btn" onClick={save}>
-            📤 백업 저장
-          </button>
-        )}
+        <button type="button" className="btn" onClick={save}>
+          📤 백업 저장
+        </button>
         <button type="button" className="btn" onClick={() => pick.current?.click()}>
           📥 백업 불러오기
         </button>

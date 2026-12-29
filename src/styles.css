@@ -1259,31 +1259,6 @@ button {
   margin: 0;
 }
 
-.onboarding-hero {
-  text-align: center;
-  padding: 12px 0 4px;
-}
-
-.onboarding-hamster {
-  width: 150px;
-  height: 150px;
-  margin: 0 auto;
-}
-
-.onboarding-hero h1 {
-  margin: 4px 0;
-  font-size: 1.6rem;
-}
-
-.onboarding-hero p {
-  color: var(--ink-2);
-  line-height: 1.6;
-  margin: 6px auto 0;
-  max-width: 300px;
-  word-break: keep-all;
-  text-wrap: balance;
-}
-
 select {
   border: 2px solid var(--line);
   background: var(--card);

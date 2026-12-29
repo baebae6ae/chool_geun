@@ -311,3 +311,12 @@ export function applySettings(state: AppState, settings: Settings, now: number):
   }
   return { ...next, days };
 }
+
+/** 처음 시작한 날: 오기 전에 지나간 이벤트는 하나만 알리고(나머지는 도감에), 이미 퇴근한 뒤면 퇴근 연출은 내일부터 */
+export function firstDay(state: AppState, now: number): AppState {
+  // 첫날이 월급날이어도 '한 달 동안 수고했어요'는 다음 달부터
+  let next: AppState = { ...state, paydaySeen: dateKey(now) };
+  for (const g of unseenGacha(state).slice(1)) next = markGachaSeen(next, g.date, g.eventId, g.at);
+  const key = dateKey(now);
+  return next.days[key]?.clockedOut ? markCelebrated(next, key) : next;
+}

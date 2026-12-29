@@ -121,15 +121,20 @@ await sleep(1500);
 await shot('10-first-screen');
 
 await step('첫 설정 화면과 백업 불러오기 버튼', async () => {
-  await waitFor(`!!document.querySelector('input[type=number]')`, 8000, '연봉 입력칸');
+  await waitFor(`!!document.querySelector('.ob-friends')`, 8000, '친구 고르기');
   await waitFor(hasText('백업 불러오기'), 3000, '백업 불러오기 버튼');
 });
 
 await step('연봉 입력 후 출근 시작', async () => {
-  await setInput('input[type=number]', '42000000');
+  await ev(`document.querySelector('[data-next]').click()`);
+  await waitFor(`!!document.querySelector('.ob input[inputmode=numeric]')`, 5000, '연봉 입력칸');
+  await setInput('.ob input[inputmode=numeric]', '42000000');
+  await sleep(500);
+  await ev(`document.querySelector('[data-next]').click()`);
   await sleep(500);
   await click('button', '출근 시작하기');
-  await sleep(2500);
+  // 첫날은 창이 15초 뒤에 뜬다
+  await sleep(17000);
   await closeDialogs();
   // 쉬는 날(공휴일)에 돌리면 '오늘 번 돈' 대신 쉬는 날 화면이 나온다
   await waitFor(`!!document.querySelector('nav.tabbar')`, 8000, '홈 화면');

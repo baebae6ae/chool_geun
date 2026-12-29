@@ -3,17 +3,18 @@ import { useClockMode, useWakeLock } from './clockMode';
 import { ClockOutModal, GachaModal, PaydayModal, WhatsNewModal } from './components/Modals';
 import { addDays, atTime, dateKey } from './domain/date';
 import { endOvertime, recordLeft, settleLeft } from './domain/overtime';
-import { applySettings, completedCount, daysUntilPayday, markCelebrated, markGachaSeen, reconcile, unseenGacha } from './domain/engine';
+import { applySettings, completedCount, daysUntilPayday, firstDay, markCelebrated, markGachaSeen, reconcile, unseenGacha } from './domain/engine';
 import { LOP_DAYS } from './domain/customization';
 import { paydaySummary } from './domain/records';
 import { dayBounds } from './domain/schedule';
-import type { AppState, Settings } from './domain/types';
+import type { AppState, Customization, Settings } from './domain/types';
 import { sendNotification } from './notify';
 import { Collection } from './screens/Collection';
 import { Customize } from './screens/Customize';
 import { Home } from './screens/Home';
 import { Office } from './screens/Office';
 import { Records } from './screens/Records';
+import { Onboarding } from './screens/Onboarding';
 import { SettingsForm } from './screens/SettingsForm';
 import { FaceEars, furCard } from './components/FaceEars';
 import { getState, inAppBrowser, now as clockNow, resetState, setState, storageOk, useAppState, useNow } from './store';
@@ -241,11 +242,18 @@ export function App() {
 
   const saveSettings = (s: Settings) => {
     const t = clockNow();
-    const first = !getState().settings;
-    // 처음 시작한 사람은 지난 업데이트 소식을 볼 필요가 없다
-    const base = first ? markWhatsNewSeen(getState()) : getState();
-    setState(reconcile(applySettings(base, s, t), t).state);
+    setState(reconcile(applySettings(getState(), s, t), t).state);
     setShowSettings(false);
+  };
+  // 처음 시작: 돈이 쌓이는 방부터 보여 주고 창은 잠시 뒤에
+  const [calm, setCalm] = useState(false);
+  const start = (s: Settings, custom: Customization) => {
+    const t = clockNow();
+    // 처음 시작한 사람은 지난 업데이트 소식을 볼 필요가 없다
+    setState(firstDay(reconcile(applySettings(markWhatsNewSeen({ ...getState(), custom }), s, t), t).state, t));
+    setCalm(true);
+    setTimeout(() => setCalm(false), 15_000);
+    window.scrollTo(0, 0);
   };
 
   if (!state.settings) {
@@ -253,7 +261,7 @@ export function App() {
       <div className="app">
         <StorageNotice />
         <main>
-          <SettingsForm initial={null} custom={state.custom} onSave={saveSettings} />
+          <Onboarding custom={state.custom} onStart={start} />
         </main>
       </div>
     );
@@ -262,7 +270,7 @@ export function App() {
   const settings = state.settings;
   const key = dateKey(now);
   const today = state.days[key];
-  const pending = unseenGacha(state);
+  const pending = calm ? [] : unseenGacha(state);
   const gacha = pending[0];
   const showClockOut = !gacha && today?.clockedOut && !today.celebrated;
   const houseUp = pendingHouseUp(state);
@@ -286,7 +294,6 @@ export function App() {
         {showSettings ? (
           <SettingsForm
             initial={settings}
-            custom={state.custom}
             onSave={saveSettings}
             onCancel={() => setShowSettings(false)}
             onReset={() => {
