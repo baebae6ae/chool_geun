@@ -7,3 +7,4 @@
 3. `node scripts/store/art.mjs` — 캐릭터·방 그림
 4. `node scripts/store/compose.mjs store/screenshots` — 문구와 합치기 (가로 그래픽 두 장은 `store/`로 옮긴다)
 5. `node scripts/store/icon.mjs` — 아이콘 시안
+6. `node scripts/store/apply-icon.mjs` — 고른 아이콘을 웹·앱·스토어 파일에 전부 적용
