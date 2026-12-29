@@ -1,0 +1,33 @@
+@font-face { font-family: 'PromoJua'; src: url('/pf/Jua.ttf'), local('Jua'); }
+.pr { position: fixed; left: 0; top: 0; width: 1920px; height: 1080px; overflow: hidden; background: #000; font-family: 'PromoJua', 'Jua', sans-serif; color: #5b3a2a; z-index: 99; }
+.pr h1 { margin: 0; font-weight: 400; font-size: 138px; line-height: 1.08; letter-spacing: -2px; white-space: nowrap; text-shadow: 0 7px 0 #fff; color: inherit; }
+.pr-scene { position: absolute; inset: 0; overflow: hidden; }
+.pr-dots { position: absolute; inset: 0; background-image: radial-gradient(#fff9 4px, transparent 5px); background-size: 64px 64px; }
+.pr-digital { line-height: 1; letter-spacing: 2px; }
+.pr-digital small { font-size: 0.42em; margin-left: 16px; opacity: 0.8; }
+.pr-pill { display: inline-block; padding: 14px 38px 17px; border-radius: 99px; color: #fff; font-size: 48px; line-height: 1.1; white-space: nowrap; }
+.pr-won { background: #fffaf0; border: 7px solid #5b3a2a; border-radius: 48px; padding: 22px 54px 30px; font-size: 168px; line-height: 1.05; white-space: nowrap; box-shadow: 14px 16px 0 #5b3a2a26; color: #34251c; font-variant-numeric: tabular-nums; }
+.pr-won small { display: block; font-size: 42px; color: #a5763a; margin-bottom: 4px; }
+.pr-won i { font-style: normal; font-size: 104px; color: #d2701f; }
+.pr-coin { position: absolute; border-radius: 50%; background: #ffcf45; border: 6px solid #c98f1f; color: #a8700f; display: grid; place-items: center; font-size: 42px; }
+.pr-phone { position: absolute; border: 16px solid #4a2f28; border-radius: 74px; overflow: hidden; box-shadow: 0 36px 80px #5b3a2a55; }
+.pr-phone img { display: block; width: 100%; }
+.pr-chat { background: #fff; border-radius: 20px 56px 56px 56px; padding: 34px 58px 40px; font-size: 92px; line-height: 1.16; box-shadow: 0 14px 40px #33446633; white-space: nowrap; color: #3a3f4a; }
+.pr-chat small { display: block; font-size: 38px; color: #8a93a3; margin-bottom: 4px; }
+.pr-chat.me { border-radius: 56px 20px 56px 56px; background: #ffe08a; }
+.pr-retort { display: inline-block; background: #fff; color: #0d8a9c; border: 8px solid #0b6d7c; border-radius: 48px; padding: 20px 54px 30px; font-size: 122px; line-height: 1.12; white-space: nowrap; box-shadow: 14px 16px 0 #0b6d7c; }
+.pr-retort.big { background: #ffe14d; color: #b3301c; border-color: #5b1f12; box-shadow: 14px 16px 0 #5b1f12; font-size: 158px; }
+.pr-tag { background: #241a30; color: #fff; font-size: 56px; padding: 18px 42px 24px; border-radius: 26px; box-shadow: 8px 10px 0 #ffc93c; white-space: nowrap; }
+.pr-tag b { font-weight: 400; color: #ffc93c; }
+.pr h1.pr-cap { display: inline-block; color: #fff; font-size: 150px; -webkit-text-stroke: 26px #241a30; paint-order: stroke fill; text-shadow: none; }
+.pr h1.pr-fire { font-size: 250px; color: #ffd24a; -webkit-text-stroke: 30px #3a0905; paint-order: stroke fill; text-shadow: 0 0 70px #ff5a1f; }
+.pr-gauge { position: absolute; left: 260px; right: 260px; bottom: 70px; height: 116px; border: 9px solid #3a0905; border-radius: 60px; background: #fff; overflow: hidden; }
+.pr-gauge i { position: absolute; left: 0; top: 0; bottom: 0; background: linear-gradient(90deg, #ffb43a, #e0301e); }
+.pr-gauge b { position: absolute; inset: 0; display: grid; place-items: center; font-weight: 400; font-size: 74px; color: #3a0905; -webkit-text-stroke: 12px #fff; paint-order: stroke fill; }
+.pr-room { width: 380px; zoom: 3.5; }
+.pr-room .habitat { border-width: 2px; box-shadow: 0 0 0 3px #fff, 0 6px 20px #5b3a2a40; }
+.pr-room.top .habitat { box-shadow: 0 0 0 3px #ffd65a, 0 0 30px #fff2a8; }
+.pr-room .habitat-status { display: none; }
+.pr-day { position: absolute; right: 130px; top: 150px; background: #5b3a2a; color: #fff; font-size: 116px; line-height: 1; padding: 22px 48px 32px; border-radius: 40px; z-index: 3; font-variant-numeric: tabular-nums; }
+.pr-day.top { background: #e0301e; font-size: 150px; }
+.pr-conf { position: absolute; width: 22px; height: 34px; border-radius: 5px; }

@@ -100,7 +100,7 @@ https://baebae6ae.github.io/chool_geun/privacy.html
 8. 08-clock-landscape — 퇴근 시간은 이렇게 잘 보이는데
 
 ## 홍보 동영상
-store/promo-video-1080p.mp4 (1920×1080, 36초, 소리 없음)
+store/promo-video-1080p.mp4 (1920×1080, 32초, 효과음 있음·배경음악 없음)
 유튜브에 「공개」 또는 「일부 공개」로 올리고, 광고 끄고, 연령 제한 없이 → 그 주소를 「동영상」 칸에 넣기
 
 그래픽 이미지(1024×500): store/feature-graphic-1024x500.png (「출근하면 번 돈이 실시간으로」, 시계·번 돈 화면)
