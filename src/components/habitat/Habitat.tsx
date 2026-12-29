@@ -1,3 +1,5 @@
+import { pileHeight, pileOf } from '../../domain/pile';
+import { MoneyPile } from './MoneyPile';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { HamsterMood } from '../../domain/schedule';
 import type { Customization } from '../../domain/types';
@@ -16,7 +18,20 @@ import type { Vibe } from '../../domain/weekVibe';
 import { HouseDecor, HouseWall, LUX } from './House';
 import './habitat.css';
 
+/** 방에 쌓이는 돈 */
+export interface PileInfo {
+  earned: number;
+  total: number;
+  /** 마지막으로 봤을 때 번 돈 (그 뒤에 번 만큼 쏟아진다) */
+  seen: number;
+  /** 바뀌면 쏟아지는 연출을 처음부터 */
+  run: string;
+}
+
 interface Props {
+  /** 있으면 이불 둘레에 돈이 쌓인다 */
+  pile?: PileInfo | null;
+  onPile?: () => void;
   custom: Customization;
   mood: HamsterMood;
   name: string;
@@ -111,7 +126,7 @@ const reducedMotion = () => typeof matchMedia !== 'undefined' && matchMedia('(pr
 /** 방의 기준 높이. 탁상시계 화면에선 이 높이를 칸에 맞춰 확대한다 */
 const BASE_H = 236;
 
-export function Habitat({ custom, mood, name, now, fit = false, today = null, bubble, payday = false, vibe = null, house = 1, onRare, onInteract, onTouch, bond, season, onVisit, moment, reaction, overtimeMin = null }: Props) {
+export function Habitat({ custom, mood, name, now, fit = false, today = null, bubble, payday = false, vibe = null, house = 1, onRare, onInteract, onTouch, bond, season, onVisit, moment, reaction, overtimeMin = null, pile = null, onPile }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const frame = useRef<HTMLDivElement>(null);
   const bubbleEl = useRef<HTMLDivElement>(null);
@@ -160,6 +175,12 @@ export function Habitat({ custom, mood, name, now, fit = false, today = null, bu
   const taps = useRef<number[]>([]);
   const feedUntil = useRef(0);
   spotsRef.current = spots;
+  // 돈더미가 어느 정도 쌓이면 그 위에 올라가 눕는다
+  const pileTop = pile ? pileHeight(pileOf(pile.earned, pile.total).notes) : 0;
+  const raised = pileTop > 12;
+  const raisedRef = useRef(raised);
+  raisedRef.current = raised;
+  const liftOf = (p: Place) => LIFT[p] + (p === 'bed' && raised ? pileTop * 0.62 : 0);
   paydayRef.current = payday;
   onRareRef.current = onRare;
   onInteractRef.current = onInteract;
@@ -240,7 +261,7 @@ export function Habitat({ custom, mood, name, now, fit = false, today = null, bu
     if (!started.current) {
       started.current = true;
       const snap = readSnapshot(mood, W0);
-      queue.current = snap ? snap.queue : initialScene(mood, s, Math.random, hourRef.current);
+      queue.current = snap ? snap.queue : initialScene(mood, raisedRef.current && mood === 'off' ? { ...s, window: s.bed } : s, Math.random, hourRef.current);
       lastErrand.current = snap?.last;
       cur.current = null;
       return;
@@ -389,9 +410,11 @@ export function Habitat({ custom, mood, name, now, fit = false, today = null, bu
           lastErrand.current = 'overtime';
         }
         if (queue.current.length === 0) {
+          // 퇴근하면 창가 대신 돈더미 위에서 논다
+          const s = spotsRef.current;
           const plan = planErrand(
             moodRef.current,
-            spotsRef.current,
+            raisedRef.current && moodRef.current === 'off' ? { ...s, window: s.bed, wanderMin: s.bed - 8, wanderMax: s.bed + 8 } : s,
             x.current,
             Math.random,
             lastErrand.current,
@@ -414,7 +437,10 @@ export function Habitat({ custom, mood, name, now, fit = false, today = null, bu
           cur.current = null;
           saveSnapshot();
         } else if (step.t === 'act') {
-          patch({ pose: step.pose, place: step.place });
+          // 돈더미 근처에서 하는 일은 더미 위에 올라가서 한다
+          const s = spotsRef.current;
+          const lounge = raisedRef.current && step.place === 'floor' && Math.abs(x.current - s.bed) < 34;
+          patch({ pose: step.pose, place: lounge ? 'bed' : step.place });
           if (step.rare && document.visibilityState === 'visible') onRareRef.current?.(step.rare);
           saveSnapshot();
         } else {
@@ -599,6 +625,7 @@ export function Habitat({ custom, mood, name, now, fit = false, today = null, bu
         {custom.laptop && (
           <button type="button" className="habitat-thing" style={{ left: spots.desk - 22, bottom: 58, width: 44, height: 26 }} onClick={() => touch('desk')} aria-label={`${THING_LABEL.desk} 누르기`} />
         )}
+        {pile && <MoneyPile key={`b${pile.run}`} layer="back" x={spots.bed} earned={pile.earned} total={pile.total} seen={pile.seen} />}
         <DeskBack x={spots.desk} throne={house >= LUX.throne} />
 
         <div
@@ -612,7 +639,7 @@ export function Habitat({ custom, mood, name, now, fit = false, today = null, bu
         >
           <div
             className="habitat-lift"
-            style={{ transform: `translateY(${-LIFT[place]}px) scale(${SCALE[place]})` }}
+            style={{ transform: `translateY(${-liftOf(place)}px) scale(${SCALE[place]})` }}
           >
             <div className={`habitat-flip pose-${pose.pose}`} style={{ transform: `scaleX(${facing})` }}>
               <HamsterSprite
@@ -686,13 +713,14 @@ export function Habitat({ custom, mood, name, now, fit = false, today = null, bu
               placeActor();
             }}
             className="habitat-bubble"
-            style={{ bottom: 10 + 70 * SCALE[place] + LIFT[place] + 4 }}
+            style={{ bottom: 10 + 70 * SCALE[place] + liftOf(place) + 4 }}
             role="status"
           >
             {bubble.text}
           </div>
         )}
-        <Nest x={spots.bed} layer="front" royal={house >= LUX.royalBed} />
+        <Nest x={spots.bed} layer="front" royal={house >= LUX.royalBed} low={raised} />
+        {pile && <MoneyPile key={`f${pile.run}`} layer="front" x={spots.bed} earned={pile.earned} total={pile.total} seen={pile.seen} onTouch={onPile} />}
         <DeskFront x={spots.desk} custom={custom} mugTaken={place === 'desk' && pose.action === 'sip'} />
         <Wheel x={spots.wheel} layer="front" spinning={onWheel && pose.action === 'run'} dir={facing} gold={house >= LUX.goldWheel} />
         {mood === 'oneMore' && <div className="habitat-speech">조금만 더...</div>}

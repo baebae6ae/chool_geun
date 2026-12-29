@@ -2,6 +2,7 @@ import { lazy, StrictMode, Suspense } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import './styles.css';
+import './plush.css';
 import { isNative } from './platform';
 import { ErrorBoundary } from './components/ErrorBoundary';
 

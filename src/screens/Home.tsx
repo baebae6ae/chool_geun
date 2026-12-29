@@ -27,6 +27,8 @@ import { BigClock, QuoteCard } from '../components/AmbientExtras';
 import { pickOvertimeBubble, pickOvertimeQuote, pickTimeBubble, quotePhase } from '../domain/quotes';
 import { ShareSheet, type TimeBand } from '../components/ShareSheet';
 import { restDailyPay, restEarnedAt } from '../domain/rest';
+import { GoalCard } from '../components/GoalCard';
+import { pileLine, pileOf, noteUnit } from '../domain/pile';
 import { pinWidget, widgetAvailable } from '../widgetSync';
 import { activeSeason, seasonRangeText } from '../domain/seasons';
 import { recordVisit } from '../domain/visitors';
@@ -173,6 +175,8 @@ export function Home({ state, now, onOpenSettings, onRare, clock = false, onStat
   const todayItem = day?.completed ? item : null;
 
   // 햄스터 말풍선: 번 돈 환산, 희귀 행동
+  // 방에 쌓이는 돈
+  const [openMsg, setOpenMsg] = useState<string | null>(null);
   const [bubble, setBubble] = useState<{ key: string; text: string } | null>(null);
   const spRef = useRef(custom.species);
   spRef.current = custom.species;
@@ -301,7 +305,10 @@ export function Home({ state, now, onOpenSettings, onRare, clock = false, onStat
   const mi = milestoneIndex(earned);
   const msKey = `hamster-milestone:${key}`;
   const lastMs = useRef<number | null>(null);
+  const hasDay = !!day;
   useEffect(() => {
+    // 오늘 기록이 만들어지기 전(0원)을 기준으로 삼으면 켜자마자 "방금 벌었어요"가 뜬다
+    if (!hasDay) return;
     if (lastMs.current === null) {
       // 앱을 켰을 때 이미 지난 단계는 조용히 넘긴다 ("방금"이 아니므로)
       let saved = -1;
@@ -321,7 +328,7 @@ export function Home({ state, now, onOpenSettings, onRare, clock = false, onStat
     } catch {
       // 무시
     }
-  }, [mi, msKey]);
+  }, [mi, msKey, hasDay]);
 
   const rareSeen = useRef(state.rare ?? {});
   rareSeen.current = state.rare ?? {};
@@ -352,6 +359,7 @@ export function Home({ state, now, onOpenSettings, onRare, clock = false, onStat
   const shownMsg = fx?.msg ?? workMsg;
   const pendChat = pendingChat(state, key, now, { bounds, clockedOut: !!day?.clockedOut, overtime: otActive });
   const shownChat = chatFx ? { scene: chatFx.scene, stamp: chatFx.stamp } : pendChat;
+  const chatKey = shownChat ? `c${key}${shownChat.scene.who}${shownChat.scene.retort}` : '';
   const otLiveFn = () => (otDate ? (liveOvertime(stateRef.current, otDate, clockNow()) ?? { ms: 0, pay: 0, owed: 0 }) : { ms: 0, pay: 0, owed: 0 });
   useEffect(() => {
     const root = document.documentElement;
@@ -385,6 +393,50 @@ export function Home({ state, now, onOpenSettings, onRare, clock = false, onStat
         : now < bounds.end
           ? { kind: 'down', at: bounds.end, prefix: '퇴근까지' }
           : { kind: 'up', at: bounds.end, prefix: '퇴근한 지' };
+
+  // ---- 맨 위에 붙어 있는 돈 ----
+  const off = !day || !item;
+  const otPay = otActive && !inclusive ? (otNow?.pay ?? 0) : 0;
+  const base = otActive ? (otDay?.earned ?? 0) : earned;
+  const money = off && !otActive ? restEarnedAt(settings, key, now) : base + (otActive ? otPay : (day?.overtimePay ?? 0));
+  const moneyFn =
+    otActive ? (inclusive ? undefined : () => base + otLiveFn().pay)
+    : off ? () => restEarnedAt(settings, key, clockNow())
+    : day.clockedOut ? undefined
+    : () => earnedAt(key, day.schedule, day.hourly, clockNow());
+  const moneyLabel = otActive ? (inclusive ? '오늘 번 돈 (정지)' : '오늘 번 돈 + 야근수당') : off ? '누워서 번 돈' : '오늘 번 돈';
+  const hourlyNow = otActive ? (otDay?.hourly ?? 0) : (day?.hourly ?? 0);
+  const dayTotal = off && !otActive ? restDailyPay(settings, key) : otActive && otDay ? earnedAt(otDay.date, otDay.schedule, otDay.hourly, Infinity) : day ? earnedAt(key, day.schedule, day.hourly, Infinity) : 0;
+  const coin = noteUnit(Math.max(money, dayTotal)) / 10;
+  const coins = Math.floor(money / coin + 1e-9);
+  // 앱을 켜거나 오래 자리를 비웠다 돌아오면, 그동안 번 돈이 한꺼번에 쏟아진다
+  const pileKey = `${otActive ? otDate : key}${off && !otActive ? '|rest' : ''}`;
+  const pileRef = useRef<{ key: string; seen: number; run: number; coins: number } | null>(null);
+  if (!pileRef.current || pileRef.current.key !== pileKey) {
+    let seen = 0;
+    try {
+      const [k, won] = (localStorage.getItem('hamster-pile') ?? '').split('=');
+      if (k === pileKey) seen = Number(won) || 0;
+    } catch {
+      // 무시
+    }
+    pileRef.current = { key: pileKey, seen, run: (pileRef.current?.run ?? 0) + 1, coins };
+  } else if (coins - pileRef.current.coins > 12) {
+    pileRef.current = { key: pileKey, seen: pileRef.current.coins * coin, run: pileRef.current.run + 1, coins };
+  } else {
+    pileRef.current.coins = coins;
+  }
+  const firstCoins = useRef(coins);
+  if (coins < firstCoins.current) firstCoins.current = coins;
+  const pile = { earned: money, total: dayTotal, seen: pileRef.current.seen, run: `${pileKey}#${pileRef.current.run}` };
+  useEffect(() => {
+    try {
+      localStorage.setItem('hamster-pile', `${pileKey}=${coins * coin}`);
+    } catch {
+      // 무시
+    }
+  }, [pileKey, coins, coin]);
+  const coinSec = hourlyNow > 0 ? (coin * 3600) / hourlyNow : 0;
 
   let timeInfo = '';
   if (day && bounds) {
@@ -479,8 +531,32 @@ export function Home({ state, now, onOpenSettings, onRare, clock = false, onStat
         )}
       </header>
 
+      <div className={`hero-money ${off && !otActive ? 'rest' : ''} ${money >= 1_000_000 ? 'long' : ''}`}>
+        <div className="hero-money-label">{moneyLabel}</div>
+        <div className="hero-money-value" aria-live="off">
+          <MoneyTicker
+            fixed={money}
+            fn={moneyFn}
+            depKey={`${pileKey}|${hourlyNow}|${day?.schedule.workStart}|${day?.schedule.workEnd}|${day?.schedule.lunchStart}|${day?.schedule.lunchEnd}|${otActive}|${off ? dayTotal : ''}`}
+            label={moneyLabel}
+          />
+        </div>
+        {moneyFn && coins > firstCoins.current && (
+          <span key={coins} className="coin-pop" aria-hidden>
+            +{coin.toLocaleString('ko-KR')}
+          </span>
+        )}
+      </div>
+      <div className="hero-sub">
+        {off && !otActive
+          ? `쉬는 날에도 월급은 흘러가요 · 하루치 ${formatWon(Math.floor(dayTotal))}`
+          : `${settings.payMode === 'annual' ? (settings.showGross ? '세전 ' : '세후 ') : ''}시급 ${formatWon(Math.round(hourlyNow))}${!otActive && coinSec >= 1 ? ` · ${coinSec < 90 ? `${Math.round(coinSec)}초` : `${Math.round(coinSec / 60)}분`}마다 ${coin.toLocaleString('ko-KR')}원` : ''}`}
+      </div>
+
       <div className={`ambient-body${shake ? ' shake' : ''}`}>
         <Habitat
+          pile={pile}
+          onPile={() => say(pileLine(pileOf(money, dayTotal)))}
           custom={custom}
           mood={mood}
           name={settings.hamsterName}
@@ -502,6 +578,22 @@ export function Home({ state, now, onOpenSettings, onRare, clock = false, onStat
           overtimeMin={otNow ? Math.floor(otNow.ms / 60_000) : null}
         />
 
+        <BigClock
+          now={now}
+          dateText={formatKoreanDate(key)}
+          info={timeInfo || undefined}
+          beat={beat}
+          countdown={
+            day && bounds && !day.clockedOut && now < bounds.end
+              ? now < bounds.start
+                ? { label: '출근까지', target: bounds.start }
+                : { label: '퇴근까지', target: bounds.end }
+              : undefined
+          }
+        />
+
+        <GoalCard state={state} now={now} onState={onState} onBought={(name) => say(`${name} 겟! 다음엔 뭐 살까요?`)} />
+
         {askKey && askDay && (
           <div className="left-note" role="status">
             <span>
@@ -513,7 +605,17 @@ export function Home({ state, now, onOpenSettings, onRare, clock = false, onStat
           </div>
         )}
 
-        {shownMsg && (
+        {shownMsg && !fx && openMsg !== `m${shownMsg.at}` && (
+          <button type="button" className="feed-row" onClick={() => setOpenMsg(`m${shownMsg.at}`)} aria-expanded={false}>
+            <span className="feed-icon msg" aria-hidden>📱</span>
+            <span className="feed-text">
+              <small>퇴근 후 업무 연락 · 가짜</small>
+              <b>{shownMsg.sender} “{shownMsg.text}”</b>
+            </span>
+            <span className="feed-go">읽씹하기</span>
+          </button>
+        )}
+        {shownMsg && (fx || openMsg === `m${shownMsg.at}`) && (
           <section
             className={`msg-card ${fx ? 'done' : ''}`}
             style={{ '--bye': `${(IGNORE_TOTAL_MS + 900) / 1000}s` } as React.CSSProperties}
@@ -574,7 +676,17 @@ export function Home({ state, now, onOpenSettings, onRare, clock = false, onStat
           </Suspense>
         )}
 
-        {shownChat && (
+        {shownChat && !chatFx && openMsg !== chatKey && (
+          <button type="button" className="feed-row" onClick={() => setOpenMsg(chatKey)} aria-expanded={false}>
+            <span className="feed-icon chat" aria-hidden>💬</span>
+            <span className="feed-text">
+              <small>어이없는 대화 · 가짜</small>
+              <b>{shownChat.scene.who}</b>
+            </span>
+            <span className="feed-go cider">사이다 날리기</span>
+          </button>
+        )}
+        {shownChat && (chatFx || openMsg === chatKey) && (
           <section className={`msg-card chat-card ${chatFx ? 'done' : ''} ${chatFx?.stage === 'hit' ? 'hit' : ''}`} aria-label="근무 중 어이없는 대화 (가짜)">
             <div className="msg-head">
               <span className="msg-bell" aria-hidden>💬</span>
@@ -616,35 +728,8 @@ export function Home({ state, now, onOpenSettings, onRare, clock = false, onStat
           </section>
         )}
 
-        <BigClock
-          now={now}
-          dateText={formatKoreanDate(key)}
-          info={timeInfo || undefined}
-          beat={beat}
-          countdown={
-            day && bounds && !day.clockedOut && now < bounds.end
-              ? now < bounds.start
-                ? { label: '출근까지', target: bounds.start }
-                : { label: '퇴근까지', target: bounds.end }
-              : undefined
-          }
-        />
-
         {!day || !item ? (
           <>
-            {/* 월급은 쉬는 날에도 흘러간다 (재미용 숫자 · 기록에는 더하지 않음) */}
-            <div className="hero-money rest">
-              <div className="hero-money-label">누워서 번 돈</div>
-              <div className="hero-money-value" aria-live="off">
-                <MoneyTicker
-                  fixed={restEarnedAt(settings, key, now)}
-                  fn={() => restEarnedAt(settings, key, clockNow())}
-                  depKey={`rest|${key}|${restDailyPay(settings, key)}`}
-                  label="누워서 번 돈"
-                />
-              </div>
-              <div className="hero-money-sub">월급은 쉬는 날에도 흘러가요 · 하루치 {formatWon(Math.floor(restDailyPay(settings, key)))}</div>
-            </div>
             <p className="rest-note">
               {holiday?.includes('추석')
                 ? speciesWord('🎑 즐거운 추석! 햄스터도 송편 먹으며 쉬는 중.', custom.species)
@@ -662,7 +747,6 @@ export function Home({ state, now, onOpenSettings, onRare, clock = false, onStat
               <OvertimeClock getMs={() => otLiveFn().ms} />
               {inclusive ? (
                 <>
-                  <div className="ot-frozen">오늘 번 돈 {formatWon(Math.floor(otDay?.earned ?? 0))} (더 안 올라요…)</div>
                   <div className="ot-owed-label">벌었어야 할 돈</div>
                   <div className="ot-owed" aria-live="off">
                     <MoneyTicker fixed={0} fn={() => otLiveFn().owed} depKey={`owed|${otDate}`} label="벌었어야 할 돈" />
@@ -675,7 +759,7 @@ export function Home({ state, now, onOpenSettings, onRare, clock = false, onStat
                   <div className="ot-owed pay" aria-live="off">
                     <MoneyTicker fixed={0} fn={() => otLiveFn().pay} depKey={`pay|${otDate}`} label="야근수당" />
                   </div>
-                  <p className="ot-note">오늘 번 돈 {formatWon(Math.floor(otDay?.earned ?? 0))} 에 더해져요 · 참고용 계산</p>
+                  <p className="ot-note">위의 번 돈에 바로바로 더해져요 · 참고용 계산</p>
                 </>
               )}
             </div>
@@ -694,16 +778,6 @@ export function Home({ state, now, onOpenSettings, onRare, clock = false, onStat
           </>
         ) : (
           <>
-            <div className="hero-money">
-              <div className="hero-money-label">오늘 번 돈</div>
-              <div className="hero-money-value" aria-live="off">
-                <MoneyTicker fixed={earned} fn={day.clockedOut ? undefined : () => earnedAt(key, day.schedule, day.hourly, clockNow())} depKey={`${key}|${day.hourly}|${day.schedule.workStart}|${day.schedule.workEnd}|${day.schedule.lunchStart}|${day.schedule.lunchEnd}`} />
-              </div>
-              <div className="hero-money-sub">
-                {settings.payMode === 'annual' ? (settings.showGross ? '세전 ' : '세후 ') : ''}시급 {formatWon(Math.round(day.hourly))} 기준
-              </div>
-            </div>
-
             <div className={`task-row ${pct >= 100 ? 'done' : ''}`} title={`시즌 ${day.season} · Day ${day.workItemIndex + 1}/20`}>
               <span className={`task-emoji ${justDone ? 'pop' : ''}`} aria-hidden onAnimationEnd={() => setJustDone(false)}>
                 <ItemIcon item={item} />

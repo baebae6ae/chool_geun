@@ -132,6 +132,18 @@ export interface CollectionEntry {
   count: number;
 }
 
+/** 갖고 싶은 것 아이콘 */
+export type GoalIcon = 'gift' | 'earbuds' | 'phone' | 'shoes' | 'bag' | 'plane' | 'game' | 'food';
+export interface Goal {
+  name: string;
+  price: number;
+  icon: GoalIcon;
+  /** 정한 시각 */
+  at: number;
+  /** 정했을 때까지 번 돈 전부 (그 뒤에 번 돈만 친다) */
+  base: number;
+}
+
 export interface AppState {
   version: 1;
   /** 기기별 랜덤 시드 — 날짜와 합쳐 가챠 스케줄을 결정적으로 만든다 */
@@ -180,6 +192,10 @@ export interface AppState {
   houseSeen?: number;
   /** 월급날 다이어리 본 편 */
   paydayEps?: Partial<Record<string, { date: string }>>;
+  /** 갖고 싶은 것 (하나만) */
+  goal?: Goal;
+  /** 다 벌어서 산 것 */
+  goalsDone?: { name: string; price: number; icon: GoalIcon; at: number }[];
   /** 지금 야근 중 (야근하기를 누른 뒤 진짜 퇴근을 누르기 전) */
   overtime?: { date: string; startedAt: number };
 }

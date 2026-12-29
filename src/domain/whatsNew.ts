@@ -13,6 +13,15 @@ export interface NewsItem {
 
 export const NEWS: { version: number; items: NewsItem[] }[] = [
   {
+    version: 9,
+    items: [
+      { icon: '💰', text: '번 돈이 방에 진짜로 쌓여요. 벌 때마다 동전이 짤랑, 모이면 지폐로! 퇴근하면 돈더미 위에 누워요' },
+      { icon: '📌', text: '번 돈이 화면 맨 위에 딱 붙었어요. 다른 소식은 아래에 작게 접어 뒀어요' },
+      { icon: '🎁', text: '갖고 싶은 걸 정하면 몇 시간 더 일해야 하는지 알려 줘요' },
+      { icon: '🧸', text: '앱 전체가 복슬복슬한 친구들에게 어울리게 새 옷을 입었어요' },
+    ],
+  },
+  {
     version: 8,
     items: [
       { icon: '🐹', text: '친구들 털이 복슬복슬해졌어요. 다섯 마리 전부, 모든 자세를 새로 그렸어요' },

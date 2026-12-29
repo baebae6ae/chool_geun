@@ -1706,445 +1706,10 @@ select {
   overflow: visible;
 }
 
-/* ============ 파스텔 색연필 손그림 톤 ============ */
-:root {
-  --paper-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' seed='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .42 0 0 0 0 .31 0 0 0 0 .2 0 0 0 1.5 -.62'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-  --pencil-edge: rgba(205, 148, 100, 0.7);
-  --pencil-shadow: 3px 4px 0 rgba(236, 190, 140, 0.34);
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) {
-    --pencil-edge: rgba(214, 160, 106, 0.4);
-    --pencil-shadow: 3px 4px 0 rgba(0, 0, 0, 0.25);
-  }
-}
-
-/* 종이 질감: 화면 전체에 아주 옅은 결 (터치는 통과) */
-body::after {
-  content: '';
-  position: fixed;
-  inset: 0;
-  z-index: 90;
-  pointer-events: none;
-  background-image: var(--paper-grain);
-  background-size: 240px 240px;
-  opacity: 0.3;
-  mix-blend-mode: multiply;
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) body::after {
-    mix-blend-mode: screen;
-    opacity: 0.1;
-  }
-}
-
-/* 카드·버튼 테두리: 컴퍼스로 그은 원 대신 손으로 그은 듯 삐뚤빼뚤 */
-.card,
-.sheet,
-.office,
-.btn {
-  border-radius: 20px 17px 21px 18px / 18px 21px 17px 20px;
-}
-.card {
-  border: 1.5px solid var(--line);
-  box-shadow: var(--pencil-shadow);
-}
-.btn {
-  border-width: 1.5px;
-}
-
-/* 서식지 벽: 색연필로 칠한 빗금 */
-.habitat {
-  background:
-    repeating-linear-gradient(118deg, transparent 0 4px, rgba(226, 150, 100, 0.12) 4px 5.4px),
-    linear-gradient(180deg, var(--wall) 0, var(--wall-2) 100%);
-  border: 1.5px solid var(--pencil-edge);
-  border-radius: 24px 20px 25px 21px / 21px 25px 20px 24px;
-}
-
-/* 소품: 선이 살짝 떨리고 칠이 거칠게 (움직이지 않는 것만 — 배터리 아끼려고) */
-.pencil {
-  filter: url(#pencil);
-}
-.office {
-  border: 1.5px solid var(--pencil-edge);
-}
-
-/* 소품 윤곽선: 색연필로 한 번 더 그은 선 (선이 따로 지정된 곳은 그대로) */
-.pencil :is(rect, path, circle, ellipse):not([stroke]) {
-  stroke: rgba(150, 100, 68, 0.75);
-  stroke-width: 1.3;
-  stroke-linejoin: round;
-}
-
-/* 서식지 위에 종이 결 + 색연필 칠 자국을 한 겹 더 */
-.habitat::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background-image: var(--paper-grain);
-  background-size: 160px 160px;
-  opacity: 0.55;
-  mix-blend-mode: multiply;
-}
-
-/* 카드 위쪽에 연한 색연필 띠 */
-.card {
-  background-image: linear-gradient(180deg, rgba(255, 233, 190, 0.5), transparent 40px);
-}
-.btn.primary {
-  background: #f7c08c;
-  color: #3a2216;
-  border: 1.5px solid rgba(150, 100, 60, 0.5);
-  box-shadow: 2px 3px 0 rgba(150, 100, 60, 0.26);
-}
-.tabbar {
-  background: #fff8ec;
-  border-top: 1.5px solid var(--line);
-}
-.tabbar button[aria-current='page'],
-.tabbar button.on,
-.tabbar button.active {
-  background: #ffe7b8;
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) .btn.primary {
-    background: var(--ink);
-    color: var(--bg);
-    border-color: transparent;
-    box-shadow: none;
-  }
-  :root:not([data-theme='light']) .tabbar { background: var(--card); }
-  :root:not([data-theme='light']) .card { background-image: none; }
-  :root:not([data-theme='light']) .habitat { background: linear-gradient(180deg, var(--wall), var(--wall-2)); }
-  :root:not([data-theme='light']) .habitat::after { opacity: 0.12; mix-blend-mode: screen; }
-}
-
-/* ============ 모든 화면을 같은 파스텔 색연필 톤으로 ============ */
-:root {
-  --wobble: 16px 13px 17px 14px / 14px 17px 13px 16px;
-  --wobble-s: 11px 9px 12px 10px / 10px 12px 9px 11px;
-}
-
-/* 배지 글자: 파스텔 바탕이라 흰 글씨 대신 진한 갈색 */
-.rarity-badge {
-  color: #3a2a22;
-  border: 1.5px solid rgba(110, 80, 55, 0.35);
-}
-
-/* 이모지도 색연필로 다시 그린 듯: 채도를 살짝 빼고 선을 떨리게 */
-.task-emoji,
-.item-emoji,
-.dex-emoji,
-.gacha-emoji,
-.clockout-item,
-.build-item,
-.shelf-items span,
-.office-obj,
-.stamp,
-.count-chip i,
-.record-cal i {
-  filter: url(#pencil-soft) saturate(0.78) brightness(1.04);
-}
-.rarity-LEGENDARY .gacha-emoji,
-.rarity-EPIC .gacha-emoji {
-  filter: url(#pencil-soft) saturate(0.85) drop-shadow(0 0 12px var(--rarity));
-}
-.office-obj {
-  filter: url(#pencil-soft) saturate(0.78) drop-shadow(0 3px 2px rgba(120, 80, 40, 0.15));
-}
-
-/* 손으로 그은 듯 삐뚤빼뚤한 테두리 */
-.kv,
-.record-comment,
-.record-list button,
-.dex-cell,
-.chip.locked,
-.banner,
-.form select,
-select {
-  border-radius: var(--wobble);
-}
-.segmented,
-.seg,
-.icon-btn {
-  border-radius: var(--wobble);
-}
-.segmented button,
-.tabbar button,
-.chip,
-.count-chip,
-.holiday-chip {
-  border-radius: var(--wobble-s);
-}
-.sheet {
-  border-radius: 26px 22px 0 0 / 22px 26px 0 0;
-  border-top: 2px solid var(--pencil-edge);
-}
-.dex-cell,
-.kv,
-.chip,
-.segmented,
-.seg {
-  border-color: var(--pencil-edge);
-}
-
-/* 진행 막대: 색연필로 빗금 쳐서 칠한 느낌 */
-.progress {
-  border: 1.5px solid var(--pencil-edge);
-}
-.progress-fill,
-.task-bar-fill {
-  background: repeating-linear-gradient(135deg, #f6bf8a 0 4px, #fad6ae 4px 7px);
-}
-.task-row.done .task-bar-fill {
-  background: repeating-linear-gradient(135deg, #8fd9b0 0 4px, #b4e8c8 4px 7px);
-}
-.task-bar {
-  background: color-mix(in srgb, var(--line) 70%, transparent);
-}
-
-/* 입력칸 */
-input[type='number'],
-input[type='text'],
-input[type='time'],
-input[type='date'],
-textarea {
-  border-radius: var(--wobble-s);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) .rarity-badge { color: #241a10; }
-  :root:not([data-theme='light']) .progress-fill,
-  :root:not([data-theme='light']) .task-bar-fill { background: repeating-linear-gradient(135deg, #c98d57 0 4px, #dba573 4px 7px); }
-  :root:not([data-theme='light']) .task-row.done .task-bar-fill { background: repeating-linear-gradient(135deg, #5da57f 0 4px, #79bd98 4px 7px); }
-}
-
-/* 도감: 빈 칸도 연필로 그은 점선 칸으로, 희귀도 띠는 유지 */
-.dex {
-  border-left: 7px solid var(--rarity);
-}
-.dex-cell {
-  background: color-mix(in srgb, var(--card) 70%, var(--bg-2));
-  border: 1.5px dashed var(--pencil-edge);
-}
-.dex-cell.locked {
-  opacity: 0.75;
-}
-.count-chip {
-  background: #ffe7b8;
-  color: #3a2a22;
-  border: 1.5px solid var(--pencil-edge);
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) .count-chip { background: var(--ink); color: var(--bg); }
-}
-
-.record-list button {
-  border: 1.5px dashed var(--pencil-edge);
-}
-.record-list button.on {
-  outline: 0;
-  border: 2px solid #f0b36a;
-  background: #fff1d3;
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) .record-list button.on { background: var(--accent-soft); border-color: var(--accent); }
-}
-
-/* =====================================================================
-   파스텔 색연필 톤 2차: 서식지 밖 화면도 '눈에 띄게' — 카드마다 다른 파스텔 칠 + 진한 연필 테두리
-   ===================================================================== */
-:root {
-  --t1: #ffe4cf; --e1: #d99a66;   /* 복숭아 */
-  --t2: #fff0bf; --e2: #d6ad3f;   /* 버터 */
-  --t3: #dcf3e1; --e3: #6fbb8c;   /* 민트 */
-  --t4: #dbebfb; --e4: #78a6d6;   /* 하늘 */
-  --t5: #eadff8; --e5: #a284cf;   /* 라벤더 */
-  --hatch: rgba(255, 255, 255, 0.6);
-  --paper: #fff8e8;
-  --pen: #a9794f;                 /* 연필심 갈색 */
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) {
-    --t1: #3a2c20; --e1: #6b5238;
-    --t2: #3a3320; --e2: #6b5f38;
-    --t3: #223328; --e3: #3f6b50;
-    --t4: #222f3d; --e4: #3f5f80;
-    --t5: #2f2740; --e5: #5d4c80;
-    --hatch: rgba(255, 255, 255, 0.03);
-    --paper: #292019;
-    --pen: #8a6a4c;
-  }
-}
-
-/* 배경: 종이 위에 파스텔로 슥슥 번진 색 */
-html,
-body {
-  background:
-    radial-gradient(420px 320px at 100% 0%, rgba(190, 230, 208, 0.7), transparent 70%),
-    radial-gradient(380px 320px at 0% 48%, rgba(255, 222, 190, 0.7), transparent 70%),
-    radial-gradient(440px 340px at 100% 100%, rgba(200, 224, 247, 0.7), transparent 70%),
-    var(--bg);
-  background-attachment: fixed;
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) html,
-  :root:not([data-theme='light']) body { background: var(--bg); }
-}
-
-/* 카드: 카드마다 다른 파스텔 + 흰 색연필 빗금 + 진한 테두리 + 손으로 눌러 그린 그림자 */
-.card {
-  --tint: var(--t3);
-  --edge: var(--e3);
-  background-color: var(--tint);
-  background-image: repeating-linear-gradient(118deg, transparent 0 5px, var(--hatch) 5px 6.6px);
-  border: 2.5px solid var(--edge);
-  border-radius: var(--wobble);
-  box-shadow: 4px 5px 0 color-mix(in srgb, var(--edge) 45%, transparent);
-}
-.screen > .card:nth-child(5n + 2) { --tint: var(--t1); --edge: var(--e1); }
-.screen > .card:nth-child(5n + 3) { --tint: var(--t2); --edge: var(--e2); }
-.screen > .card:nth-child(5n + 4) { --tint: var(--t3); --edge: var(--e3); }
-.screen > .card:nth-child(5n + 5) { --tint: var(--t4); --edge: var(--e4); }
-.screen > .card:nth-child(5n + 6) { --tint: var(--t5); --edge: var(--e5); }
-
-.card-label {
-  display: inline-block;
-  color: var(--ink);
-  border-bottom: 2.5px dashed var(--edge);
-  padding-bottom: 2px;
-  margin-bottom: 10px;
-}
-.card .dex-head .card-label,
-.card-label.sub { margin-bottom: 8px; }
-
-/* 화면 제목: 형광펜으로 칠한 듯 */
-.screen-head h1 {
-  display: inline-block;
-  padding: 0 8px;
-  margin-left: -4px;
-  background: linear-gradient(176deg, transparent 56%, #ffe28c 56% 94%, transparent 94%);
-  border-radius: 6px 12px 8px 10px;
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) .screen-head h1 { background: none; }
-}
-
-/* 버튼: 연필로 윤곽을 꾹꾹 + 파스텔 칠 */
-.btn {
-  background-color: var(--paper);
-  border: 2.5px solid var(--pen);
-  box-shadow: 3px 4px 0 rgba(169, 121, 79, 0.35);
-  font-weight: 800;
-}
-.btn.primary {
-  background-color: #ffd29b;
-  background-image: repeating-linear-gradient(118deg, transparent 0 5px, rgba(255, 255, 255, 0.45) 5px 6.6px);
-  color: #3a2216;
-  border: 2.5px solid #b87a45;
-  box-shadow: 3px 4px 0 rgba(184, 122, 69, 0.4);
-}
-.btn.danger {
-  background-color: #ffd9d2;
-  border-color: #cf7a6c;
-}
-.btn:active:not(:disabled) {
-  transform: translate(2px, 3px);
-  box-shadow: 1px 1px 0 rgba(169, 121, 79, 0.35);
-}
-
-/* 오늘 화면: 번 돈은 노란 메모지, 작업 진행은 민트 메모지 */
-.hero-money {
-  background-color: #fff2c4;
-  background-image: repeating-linear-gradient(118deg, transparent 0 5px, rgba(255, 255, 255, 0.6) 5px 6.6px);
-  border: 2.5px solid #dcb455;
-  border-radius: var(--wobble);
-  box-shadow: 4px 5px 0 rgba(220, 180, 85, 0.4);
-  padding: 12px 16px 14px;
-  transform: rotate(-0.6deg);
-}
-.task-row {
-  background-color: #dcf3e1;
-  background-image: repeating-linear-gradient(118deg, transparent 0 5px, rgba(255, 255, 255, 0.6) 5px 6.6px);
-  border: 2.5px solid #6fbb8c;
-  border-radius: var(--wobble);
-  box-shadow: 4px 5px 0 rgba(111, 187, 140, 0.4);
-  padding: 10px 14px;
-  transform: rotate(0.5deg);
-}
-.task-row .task-bar { background: rgba(255, 255, 255, 0.7); border: 1.5px solid #6fbb8c; height: 14px; }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) .hero-money,
-  :root:not([data-theme='light']) .task-row { background-color: var(--card); background-image: none; border-color: var(--line); box-shadow: none; transform: none; }
-}
-
-/* 하단 탭: 노트 아래 붙인 색종이 */
-.tabbar {
-  background-color: #fff0cf;
-  background-image: repeating-linear-gradient(118deg, transparent 0 5px, rgba(255, 255, 255, 0.55) 5px 6.6px);
-  border-top: 3px solid #dfb677;
-  border-radius: 22px 18px 0 0 / 16px 20px 0 0;
-}
-.tabbar button.on {
-  background-color: #ffd9a6;
-  border: 2px solid #c9925a;
-  box-shadow: 2px 3px 0 rgba(201, 146, 90, 0.35);
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) .tabbar { background-color: var(--card); background-image: none; border-top-color: var(--line); }
-  :root:not([data-theme='light']) .tabbar button.on { background-color: var(--accent-soft); border-color: var(--accent); box-shadow: none; }
-}
-
-/* 도감: 얻은 칸은 희귀도 색으로 칠하고 실선, 빈 칸은 점선 */
-.dex .dex-cell:not(.locked) {
-  background: color-mix(in srgb, var(--rarity) 24%, #fffdf6);
-  border: 2px solid var(--rarity);
-}
-.dex-cell.locked { background: rgba(255, 255, 255, 0.55); }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) .dex .dex-cell:not(.locked) { background: color-mix(in srgb, var(--rarity) 22%, var(--card)); }
-  :root:not([data-theme='light']) .dex-cell.locked { background: transparent; }
-}
-
-/* 바텀시트/팝업: 노트 종이 위에 파스텔 */
-.sheet {
-  background-color: #fff6df;
-  background-image: repeating-linear-gradient(118deg, transparent 0 5px, rgba(255, 255, 255, 0.6) 5px 6.6px);
-  border-top: 3px solid #dfb677;
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) .sheet { background-color: var(--card); background-image: none; }
-}
-
-/* 선택 토글/칩/입력칸도 굵은 연필선 */
-.segmented,
-.seg { border: 2px solid var(--pen); background: var(--paper); }
-.segmented button.on,
-.seg button.on { background: #ffe39a; }
-input[type='number'],
-input[type='text'],
-input[type='time'],
-input[type='date'],
-select,
-textarea {
-  background-color: #fffdf4;
-  border: 2px solid var(--pen);
-}
-.chip { border: 2px solid var(--pen); background: var(--paper); }
-.chip.on,
-.chip.selected { background: #ffe39a; }
-.kv { background: rgba(255, 255, 255, 0.6); }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) .task-row .task-bar { background: var(--bg-2); border-color: var(--line); }
-}
-
 /* ============ 사무실 방: 색연필로 칠한 방 ============ */
 .office-walled {
   background-color: #fde7cc;
   background-image:
-    repeating-linear-gradient(118deg, transparent 0 4px, rgba(226, 150, 100, 0.14) 4px 5.4px),
     repeating-linear-gradient(90deg, rgba(214, 160, 110, 0.35) 0 2px, transparent 2px 52px),
     linear-gradient(180deg, #fde7cc 0 58%, transparent 58%);
 }
@@ -2164,7 +1729,6 @@ textarea {
 }
 .office-floor {
   background:
-    repeating-linear-gradient(118deg, transparent 0 5px, rgba(255, 255, 255, 0.4) 5px 6.4px),
     repeating-linear-gradient(90deg, #f6d6a8 0 38px, #f0c993 38px 40px, #f6d6a8 40px 78px, #f0c993 78px 80px);
   border-top: 3px solid #c99a62;
   filter: url(#pencil);
@@ -2205,37 +1769,31 @@ textarea {
 .office-theme-cafe.office-walled {
   background-color: #fbe0c6;
   background-image:
-    repeating-linear-gradient(118deg, transparent 0 4px, rgba(226, 150, 100, 0.12) 4px 5.4px),
     repeating-linear-gradient(90deg, rgba(220, 150, 110, 0.32) 0 14px, transparent 14px 28px),
     linear-gradient(180deg, #fbe0c6 0 58%, transparent 58%);
 }
 .office-theme-cafe .office-floor {
   background:
-    repeating-linear-gradient(118deg, transparent 0 5px, rgba(255, 255, 255, 0.4) 5px 6.4px),
     conic-gradient(#f6dcc0 25%, #ecc8a4 0 50%, #f6dcc0 0 75%, #ecc8a4 0) 0 0 / 56px 56px;
   border-top-color: #b98a62;
 }
 .office-theme-garden.office-walled {
   background-color: #d6ecfb;
   background-image:
-    repeating-linear-gradient(118deg, transparent 0 4px, rgba(255, 255, 255, 0.35) 4px 5.4px),
     linear-gradient(180deg, #cfe8fa 0 40%, #e6f6e8 40% 58%, transparent 58%);
 }
 .office-theme-garden .office-floor {
   background:
-    repeating-linear-gradient(118deg, transparent 0 5px, rgba(255, 255, 255, 0.35) 5px 6.4px),
     repeating-linear-gradient(90deg, #cdeeb4 0 38px, #c0e6a4 38px 76px);
   border-top-color: #8cc07a;
 }
 .office-theme-camp.office-walled {
   background-color: #d6d0f0;
   background-image:
-    repeating-linear-gradient(118deg, transparent 0 4px, rgba(255, 255, 255, 0.3) 4px 5.4px),
     linear-gradient(180deg, #c4bde8 0 30%, #e3cfea 30% 58%, transparent 58%);
 }
 .office-theme-camp .office-floor {
   background:
-    repeating-linear-gradient(118deg, transparent 0 5px, rgba(255, 255, 255, 0.3) 5px 6.4px),
     repeating-linear-gradient(90deg, #bfe0a4 0 36px, #b2d796 36px 72px);
   border-top-color: #84b574;
 }
@@ -2243,13 +1801,11 @@ textarea {
 .office-theme-beach.office-walled {
   background-color: #cfe9fb;
   background-image:
-    repeating-linear-gradient(118deg, transparent 0 4px, rgba(255, 255, 255, 0.3) 4px 5.4px),
     linear-gradient(180deg, #ffd9b3 0 14%, #cfe9fb 30%, #8ccbf0 30% 44%, #a7d9f5 44% 52%, transparent 52%);
 }
 .office-theme-beach .office-floor {
   background:
     radial-gradient(circle at 20% 30%, rgba(255, 255, 255, 0.5) 0 1.5px, transparent 2px) 0 0 / 18px 14px,
-    repeating-linear-gradient(118deg, transparent 0 5px, rgba(255, 255, 255, 0.25) 5px 6.4px),
     #f3dca6;
   border-top-color: #ffffff;
 }

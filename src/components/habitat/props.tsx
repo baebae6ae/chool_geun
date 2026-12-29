@@ -298,9 +298,10 @@ const NEST_FRONT = tuftPath(
   0.3,
 );
 
-export function Nest({ x, layer, royal = false }: { x: number; layer: 'back' | 'front'; royal?: boolean }) {
+/** low: 돈더미에 파묻혀서 햄스터보다 뒤로 간다 */
+export function Nest({ x, layer, royal = false, low = false }: { x: number; layer: 'back' | 'front'; royal?: boolean; low?: boolean }) {
   return (
-    <svg className="pencil" viewBox="0 0 90 38" style={place(x, 90, 8, layer === 'back' ? 1 : 4)} aria-hidden>
+    <svg className="pencil" viewBox="0 0 90 38" style={place(x, 90, 8, layer === 'back' || low ? 1 : 4)} aria-hidden>
       {layer === 'back' ? (
         <path d={NEST_BACK} fill={royal ? '#c9a6ee' : '#fbf4e8'} stroke={royal ? '#b8862a' : '#e3d5bf'} strokeWidth="1.2" />
       ) : (
