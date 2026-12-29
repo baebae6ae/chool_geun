@@ -192,6 +192,8 @@ export interface AppState {
   houseSeen?: number;
   /** 월급날 다이어리 본 편 */
   paydayEps?: Partial<Record<string, { date: string }>>;
+  /** 드래곤이 없애 준 것들 (이 기기에만 남는다) */
+  burned?: Record<string, { text: string; count: number; first: number; last: number; way: 'fire' | 'claw' | 'stomp' | 'tail' }>;
   /** 갖고 싶은 것 (하나만) */
   goal?: Goal;
   /** 다 벌어서 산 것 */

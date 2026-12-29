@@ -38,7 +38,6 @@ import { markWhatsNewSeen, unseenNews, whatsNewPending } from './domain/whatsNew
 import { refreshStories } from './domain/theater';
 import { refreshChats } from './domain/chatScene';
 import { refreshEvents } from './domain/remoteEvents';
-import { refreshDragon } from './domain/dragon';
 import { ReportSheet, SupportSheet } from './components/Cheer';
 import { onSheet, type SheetKind } from './sheets';
 import { recordSupport, TIERS } from './domain/support';
@@ -184,8 +183,6 @@ export function App() {
   const [, setStoriesTick] = useState(0);
   useEffect(() => {
     refreshStories().then((changed) => changed && setStoriesTick((n) => n + 1));
-    // 드래곤 변신 장면도 같은 방식으로 받아온다 (다음 변신부터 새 장면이 섞인다)
-    refreshDragon();
     // 사이다 대화도 사이트에서 받아온다 (고치거나 늘려도 앱 업데이트가 필요 없다)
     refreshChats().then((changed) => changed && setStoriesTick((n) => n + 1));
     // 도감 이벤트도 사이트에서 받아 늘린다
@@ -326,6 +323,7 @@ export function App() {
                 focusDate={recordFocus}
                 onLeft={(date, left) => setState((s) => recordLeft(s, date, left))}
                 onDiary={(date, patch) => setState((s) => setDiary(s, date, patch))}
+                onState={setState}
                 onDayOverride={(date, v) =>
                   setState((s) => {
                     if (!s.settings) return s;

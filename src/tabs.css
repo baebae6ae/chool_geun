@@ -344,3 +344,15 @@
   .cz-me { width: 122px; height: 122px; }
   .cz-stage:has(.cz-try) .cz-me { scale: 0.74; }
 }
+
+/* 기록: 용이 없앤 것 */
+.ash-card { display: grid; gap: 10px; }
+.ash-card header small { display: block; font-size: 0.8rem; opacity: 0.75; }
+.ash-card header b { font-family: var(--font-num, 'Jua'), sans-serif; font-size: 1.35rem; font-weight: 400; }
+.ash-card ul { list-style: none; margin: 0; padding: 0; display: grid; }
+.ash-card li + li { border-top: 1.5px dashed color-mix(in srgb, currentColor 22%, transparent); }
+.ash-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 44px; padding: 4px 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; }
+.ash-row s { min-width: 0; font-weight: 700; text-decoration-thickness: 1.5px; text-decoration-color: rgba(212, 81, 29, 0.6); overflow-wrap: anywhere; }
+.ash-row em { flex: none; font-style: normal; font-size: 0.82rem; font-weight: 700; color: #b8431a; }
+.ash-card li p { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 10px; font-size: 0.85rem; }
+.ash-card > .mini-btn { justify-self: center; }

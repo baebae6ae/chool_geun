@@ -13,6 +13,14 @@ export interface NewsItem {
 
 export const NEWS: { version: number; items: NewsItem[] }[] = [
   {
+    version: 10,
+    items: [
+      { icon: '🐉', text: '드래곤이 완전히 새로 왔어요. 오늘 열받은 일을 적으면 거대한 비석에 새겨져 떨어지고, 흑룡이 없애 줘요' },
+      { icon: '🔥', text: '꾹 눌러 태우고, 긋고, 밟고, 날려 버리세요. 할 때마다 방식이 달라요' },
+      { icon: '🪦', text: "또 적으면 'n번째 부활'로 돌아와요. 없앤 것들은 기록 탭에 남아요. 적은 말은 내 폰에만 저장돼요" },
+    ],
+  },
+  {
     version: 9,
     items: [
       { icon: '💰', text: '번 돈이 방에 진짜로 쌓여요. 벌 때마다 동전이 짤랑, 모이면 지폐로! 퇴근하면 돈더미 위에 누워요' },

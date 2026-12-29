@@ -32,6 +32,7 @@ import { earRise, FaceEars, furCard, Peek } from '../components/FaceEars';
 import { pileLine, pileOf, noteUnit } from '../domain/pile';
 import { pinWidget, widgetAvailable } from '../widgetSync';
 import { activeSeason, seasonRangeText } from '../domain/seasons';
+import { burn } from '../domain/dragon';
 import { recordVisit } from '../domain/visitors';
 import { ignoreWorkMessage, IGNORE_BEATS, IGNORE_FINAL_LINE, IGNORE_TOTAL_MS, pendingWorkMessage, stressRelief, type WorkMessage } from '../domain/workMessage';
 import { CIDER_BEATS, CIDER_FINAL_LINE, CIDER_TOTAL_MS, cleanStress, pendingChat, SLAM_HIT_MS, winChat, type ChatScene } from '../domain/chatScene';
@@ -271,16 +272,8 @@ export function Home({ state, now, onOpenSettings, onRare, clock = false, onStat
 
   // 썰 극장: 퇴근하면 오늘의 썰이 열린다
   const [theater, setTheater] = useState<Story | null>(null);
-  // 드래곤 변신: 스트레스 풀고 싶을 때 아무 때나. 현실 복귀 엔딩 중 하나는 진짜 남은 시간으로 팩트 폭격
+  // 드래곤 소각: 열받은 일을 적으면 용이 없애 준다. 아무 때나
   const [dragon, setDragon] = useState(false);
-  const reality = (() => {
-    if (day && !day.clockedOut && bounds && now < bounds.end) {
-      const m = Math.ceil((bounds.end - now) / 60_000);
-      return `퇴근까지 ${Math.floor(m / 60)}시간 ${m % 60}분 남았습니다`;
-    }
-    if (!day) return '쉬는 날은 생각보다 빨리 끝납니다';
-    return '내일도 출근입니다';
-  })();
   const openStory = (st: Story) => {
     setTheater(st);
     onState((s) => markStorySeen(s, key, st.id, clockNow()));
@@ -501,8 +494,8 @@ export function Home({ state, now, onOpenSettings, onRare, clock = false, onStat
       <button type="button" className="dragon-cta" onClick={() => setDragon(true)}>
         <span aria-hidden>🐉</span>
         <span>
-          <b>드래곤 변신하기</b>
-          <small>회사 다 부숴버리고 싶을 때</small>
+          <b>드래곤 소각</b>
+          <small>오늘 열받은 일, 용이 없애 드려요</small>
         </span>
       </button>
     </>
@@ -673,12 +666,10 @@ export function Home({ state, now, onOpenSettings, onRare, clock = false, onStat
         {dragon && (
           <Suspense fallback={null}>
             <Dragon
-              me={custom}
-              reality={reality}
-              onClose={() => {
-                setDragon(false);
-                onState((s) => bumpStat(s, 'dragon'));
-              }}
+              state={state}
+              now={now}
+              onBurn={(text, way) => onState((s) => bumpStat(burn(s, text, way, clockNow()), 'dragon'))}
+              onClose={() => setDragon(false)}
             />
           </Suspense>
         )}

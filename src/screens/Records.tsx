@@ -7,6 +7,7 @@ import { ItemIcon } from '../components/ItemIcon';
 import { LeftSheet } from '../components/LeftSheet';
 import { TabIcon } from '../components/TabIcon';
 import { CAREER_TITLES, careerTitle, speciesWord } from '../domain/customization';
+import { burnedList, forget } from '../domain/dragon';
 import { addDays, dateKey, formatKoreanDate, mondayOf, weekday } from '../domain/date';
 import { EVENT_BY_ID } from '../domain/gacha';
 import { holidayName } from '../domain/holidays';
@@ -31,10 +32,11 @@ interface Props {
   onLeft: (date: string, left: string | null) => void;
   /** 그날의 일기 고치기 */
   onDiary: (date: string, patch: Partial<Diary>) => void;
+  onState: (fn: (s: AppState) => AppState) => void;
 }
 
 /** 기록: 이번 달 번 돈 → 달력에서 날짜를 누르면 바로 아래에 그날 → 지금까지 */
-export function Records({ state, now, focusDate, onDayOverride, onLeft, onDiary }: Props) {
+export function Records({ state, now, focusDate, onDayOverride, onLeft, onDiary, onState }: Props) {
   const today = dateKey(now);
   const lastDone = Object.values(state.days).filter((d) => d.clockedOut).map((d) => d.date).sort().at(-1);
   const [sel, setSel] = useState(focusDate ?? (state.days[today] ? today : (lastDone ?? today)));
@@ -89,6 +91,8 @@ export function Records({ state, now, focusDate, onDayOverride, onLeft, onDiary 
       )}
 
       <Career state={state} onPick={(d) => { setSel(d); setYm({ y: Number(d.slice(0, 4)), m: Number(d.slice(5, 7)) }); document.querySelector('.rec-cal')?.scrollIntoView({ behavior: 'smooth', block: 'center' }); }} />
+
+      <Ashes state={state} onForget={(k) => onState((s) => forget(s, k))} />
 
       {editLeft && day && (
         <LeftSheet
@@ -249,6 +253,39 @@ function Career({ state, onPick }: { state: AppState; onPick: (date: string) => 
           {best.unlucky && <button type="button" onClick={() => onPick(best.unlucky!.date)}><small>제일 다사다난한 날</small><b>이벤트 {best.unlucky.n}개</b><em>{formatKoreanDate(best.unlucky.date)}</em></button>}
         </div>
       )}
+    </section>
+  );
+}
+
+/** 드래곤이 없애 준 것들. 자꾸 살아나는 것이 맨 위 */
+function Ashes({ state, onForget }: { state: AppState; onForget: (key: string) => void }) {
+  const [all, setAll] = useState(false);
+  const [open, setOpen] = useState<string | null>(null);
+  const list = burnedList(state).sort((a, b) => b.count - a.count || b.last - a.last);
+  if (!list.length) return null;
+  const total = list.reduce((n, b) => n + b.count, 0);
+  return (
+    <section className="card ash-card">
+      <header>
+        <span><small>용이 없앤 것</small><b>{total}개</b></span>
+      </header>
+      <ul>
+        {(all ? list : list.slice(0, 5)).map((b) => (
+          <li key={b.key}>
+            <button type="button" className="ash-row" aria-expanded={open === b.key} onClick={() => setOpen(open === b.key ? null : b.key)}>
+              <s>{b.text}</s>
+              <em>{b.count > 1 ? `${b.count}번째 소멸` : '소멸'}</em>
+            </button>
+            {open === b.key && (
+              <p>
+                {formatKoreanDate(dateKey(b.first))}{b.count > 1 && ` 첫 등장, ${b.count - 1}번 부활`}
+                <button type="button" className="mini-btn" onClick={() => onForget(b.key)}>기록 지우기</button>
+              </p>
+            )}
+          </li>
+        ))}
+      </ul>
+      {list.length > 5 && <button type="button" className="mini-btn" onClick={() => setAll((v) => !v)}>{all ? '접기' : `${list.length - 5}개 더 보기`}</button>}
     </section>
   );
 }
