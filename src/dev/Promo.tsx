@@ -8,7 +8,7 @@ import { Habitat } from '../components/habitat/Habitat';
 import { HamsterSprite, type FrontAction } from '../components/hamster/HamsterSprite';
 import { HOUSE_LEVELS } from '../domain/house';
 import type { Customization, Species } from '../domain/types';
-import { back, clamp, ei, eio, eo, lerp, seg } from '../components/payday/kit';
+import { back, clamp, eio, eo, lerp, seg } from '../components/payday/kit';
 import './promo.css';
 
 const look = (species: Species, outfit: Customization['outfit'] = 'none', extra: Partial<Customization> = {}): Customization => ({ species, color: 'natural', outfit, glasses: false, hat: 'none', hand: 'none', laptop: true, mug: true, deco: 'plant', bg: 'default', ...extra });
@@ -147,36 +147,25 @@ function Reel({ t }: P) {
   );
 }
 
-/* 5. 드래곤 */
-export const DRAGON: [number, number, number][] = [[0.5, 1.5, 0.75], [2.95, 2.25, 1.35], [5.95, 3.6, 1.0]];
+/* 5. 드래곤 소각: 월요일을 적으면 비석이 떨어지고, 용이 태우고, 소멸한다 */
+/** [영상에서 시작하는 때, 찍어 둔 장면의 초, 빠르기] */
+export const DRAGON: [number, number, number][] = [[0, 0.13, 1], [0.95, 1.5, 1], [2.0, 4.4, 1], [2.8, 7.25, 1.9], [4.4, 12.1, 1]];
 function Dragon({ t }: P) {
-  if (t < 1.5) {
-    const g = Math.floor(999 * ei(seg(t, 0.15, 1.35)));
-    return (
-      <div className="pr-scene" style={{ background: `rgb(${lerp(255, 150, seg(t, 0.2, 1.4))},${lerp(226, 20, seg(t, 0.2, 1.4))},${lerp(200, 16, seg(t, 0.2, 1.4))})` }}>
-        <Rays t={t * 5} a="#ff3b1a44" />
-        <div style={at({ inset: 0, transform: `translate(${Math.sin(t * 130) * 16 * t}px, ${Math.cos(t * 117) * 12 * t}px)` })}>
-          <Actor c={HAM} action={t < 0.45 ? 'cry' : 'resolve'} x={960} y={1130 + t * 90} w={860 + t * 330} />
-        </div>
-        <div style={at({ left: 0, right: 0, top: 44, textAlign: 'center' })}><h1 style={{ color: '#fff', fontSize: 104, textShadow: '0 8px 0 #5c0d06' }}>회사 다 부숴버리고 싶을 땐</h1></div>
-        <div className="pr-gauge"><i style={{ width: `${(g / 999) * 100}%` }} /><b>분노 {g}%</b></div>
-      </div>
-    );
-  }
-  if (t >= 4.6)
-    return (
-      <div className="pr-scene" style={{ background: '#efe3d0' }}>
-        <Actor c={HAM} action="soul" x={960} y={960} w={760} />
-        <Pop t={t} a={4.68} from={0.9} style={{ left: 0, right: 0, top: 80, textAlign: 'center' }}><h1 style={{ fontSize: 112 }}>…물론 상상입니다</h1></Pop>
-      </div>
-    );
-  const [src, a] = last(DRAGON, (r) => t >= r[1]);
+  const [a, src, rate] = last(DRAGON, (r) => t >= r[0]);
   const u = t - a;
+  const big = a === 2.0;
+  const hot = a === 2.8;
+  const k = eo(seg(t, 0, 0.4));
   return (
-    <div className="pr-scene" style={{ background: '#000' }}>
-      <div style={at({ inset: -40, transform: `scale(${1.08 + u * 0.06}) ${shake(t, a, 0.5, 34)}` })}><Clip name="dragon" t={src + u} style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: '50% 56%' }} /></div>
-      <Slam t={t} a={2.32} r={-4} style={{ left: 0, right: 0, bottom: 70, textAlign: 'center', display: t > 3.6 ? 'none' : undefined }}><h1 className="pr-fire">드래곤 변신!</h1></Slam>
-      {t < 1.62 && <div style={at({ inset: 0, background: '#fff', opacity: 1 - seg(t, 1.5, 1.62) })} />}
+    <div className="pr-scene" style={{ background: '#0c0507' }}>
+      <img alt="" src="/dragon/bg.webp" style={at({ left: -80, top: -1050, width: 2080, filter: 'blur(14px) brightness(.8)', transform: `translateY(${t * 26}px)` })} />
+      <div style={at({ inset: 0, background: `radial-gradient(circle at 74% 62%, rgba(255,90,20,${hot ? 0.55 : 0.28}), transparent 55%)` })} />
+      <div style={at({ left: 1180, top: lerp(1200, 28, k), width: 512, height: 1024, borderRadius: 46, overflow: 'hidden', border: '10px solid #1d1012', boxShadow: '0 0 120px #ff4a1c88', transform: `rotate(2deg) ${shake(t, 1.34, 0.35, 34)} ${shake(t, 2.0, 0.4, 24)} ${hot ? `translate(${Math.sin(t * 90) * 4}px, ${Math.cos(t * 83) * 4}px)` : ''}` })}>
+        <Clip name="dragon2" t={src + u * rate} style={{ width: '100%', height: '100%', objectFit: 'cover', transform: `scale(${1.02 + (big ? u * 0.05 : 0)})` }} />
+      </div>
+      {t < 2.0 && <Slam key="a" t={t} a={0.12} style={{ left: 120, top: 330 }}><h1 style={{ color: '#fff', fontSize: 142, lineHeight: 1.2, textShadow: '0 8px 0 #5c0d06' }}>오늘 열받은 일을<br />적으면</h1></Slam>}
+      {t >= 2.0 && t < 4.4 && <Slam key="b" t={t} a={2.06} r={-4} style={{ left: 110, top: 270 }}><h1 className="pr-fire" style={{ fontSize: 196, lineHeight: 1.18 }}>용이<br />없애 드려요</h1></Slam>}
+      {t >= 4.4 && <Pop t={t} a={4.75} from={0.9} style={{ left: 120, top: 330 }}><h1 style={{ color: '#ffe2c0', fontSize: 142, lineHeight: 1.2 }}>…다음 주에<br />부활합니다</h1></Pop>}
     </div>
   );
 }
@@ -267,7 +256,7 @@ export const CUES: { at: number; sfx: string; dur?: number }[] = [
   ...[0.45, 0.75, 1.05].map((a) => ({ at: T.money + a, sfx: 'pop' })), { at: T.money + 1.45, sfx: 'chime' }, ...COINS.map((c) => ({ at: T.money + c.a + 1.1, sfx: 'clink' })).filter((c) => c.at < T.cider),
   { at: T.cider + 0.35, sfx: 'pop' }, { at: T.cider + 1.35, sfx: 'pop' }, { at: T.cider + 1.75, sfx: 'sting' }, { at: T.cider + 3.7, sfx: 'slam' }, { at: T.cider + 3.7, sfx: 'crash' }, { at: T.cider + 4.12, sfx: 'thump' }, { at: T.cider + 4.85, sfx: 'twinkle' },
   ...REEL.map((r, i) => ({ at: T.theater + r[1] + 0.06, sfx: i === 3 ? 'crumple' : i === 4 ? 'sad' : 'thump' })),
-  { at: T.dragon + 0.15, sfx: 'rattle' }, { at: T.dragon + 0.5, sfx: 'rattle' }, { at: T.dragon + 0.8, sfx: 'rattle' }, { at: T.dragon + 1.05, sfx: 'rattle' }, { at: T.dragon + 1.5, sfx: 'crash' }, { at: T.dragon + 1.5, sfx: 'wind', dur: 3 }, { at: T.dragon + 2.32, sfx: 'slam' }, { at: T.dragon + 4.02, sfx: 'crash' }, { at: T.dragon + 4.02, sfx: 'slam' }, { at: T.dragon + 4.75, sfx: 'sad' },
+  ...[0.2, 0.4, 0.6].map((d) => ({ at: T.dragon + d, sfx: 'pop' })), { at: T.dragon + 0.97, sfx: 'crash' }, { at: T.dragon + 1.34, sfx: 'slam' }, { at: T.dragon + 1.36, sfx: 'thump' }, { at: T.dragon + 2.02, sfx: 'crash' }, { at: T.dragon + 2.06, sfx: 'slam' }, { at: T.dragon + 2.8, sfx: 'wind', dur: 1.7 }, { at: T.dragon + 4.75, sfx: 'sad' },
   ...STEPS.slice(1, 8).map((a) => ({ at: T.house + a, sfx: 'pop' })), { at: T.house + 2.5, sfx: 'slam' }, { at: T.house + 2.55, sfx: 'chime' }, { at: T.house + 2.9, sfx: 'twinkle' },
   ...[0.45, 0.55, 0.62, 0.7, 0.8].map((a) => ({ at: T.end + a, sfx: 'pthud' })), { at: T.end + 0.8, sfx: 'thump' }, { at: T.end + 1.25, sfx: 'chime' },
 ];

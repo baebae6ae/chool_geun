@@ -33,7 +33,11 @@ const jobs = {
   ot: async () => { const p = await page('', { time: '19:41:00', custom: base, today: true, extra: { overtime: { date: KEY, startedAt: new Date(`${KEY}T18:00:00`).getTime() } } }); await calm(p); for (let i = 0; i < 3; i++) { await shot(p, `ot${i}`); await p.waitForTimeout(3000); } },
   clock: async () => { const p = await page('', { time: '15:42:00', custom: { ...base, species: 'lop' }, w: 844, h: 390, extra: { chat: { [KEY]: { doneAt: 1 } } } }); await calm(p); for (let i = 0; i < 3; i++) { await shot(p, `clock${i}`); await p.waitForTimeout(3000); } },
   theater: async () => { const p = await page('?theater=ceo-lift&color=natural', {}); for (let i = 0; i < 9; i++) { await p.waitForTimeout(2900); await shot(p, `th${i}`); } },
-  dragon: async () => { const p = await page('?dragon&color=natural', {}); for (let i = 0; i < 10; i++) { await p.waitForTimeout(2600); await shot(p, `dr${i}`); } },
+  dragon: async () => { // 비석 글자가 녹아내리는 순간. 불은 WebGL이라 따로 연다
+    const gl = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+    const p = await gl.newPage({ viewport: { width: 390, height: 780 }, deviceScaleFactor: 3, locale: 'ko-KR' }); await p.goto('http://localhost:5179/?dragon&way=fire&wish=' + encodeURIComponent('월요일'));
+    await p.waitForSelector('.dragon.act', { timeout: 60000 }); await p.waitForTimeout(600); await p.mouse.move(195, 560); await p.mouse.down();
+    for (let i = 0; i < 6; i++) { await p.waitForTimeout(250); await shot(p, `dr${i}`); } await gl.close(); },
   gacha: async () => { const p = await page('', { time: '14:20:00', custom: { ...base, species: 'cat' } }); await p.waitForTimeout(3500); await shot(p, 'gacha0'); },
 };
 await Promise.all(Object.entries(jobs).filter(([k]) => !only || only.split(',').includes(k)).map(([k, f]) => f().catch((e) => console.log(k, e.message.slice(0, 200)))));
