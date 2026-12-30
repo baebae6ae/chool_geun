@@ -26,11 +26,12 @@ fi
 adb forward tcp:9222 "localabstract:webview_devtools_remote_$PID"
 
 STATUS=0
-node scripts/emulator-e2e.mjs || STATUS=$?
+if [ -n "${DRAGON_ONLY:-}" ]; then node scripts/emulator-dragon.mjs || STATUS=$?; else node scripts/emulator-e2e.mjs || STATUS=$?; fi
 
-adb exec-out screencap -p > "$OUT/99-device-final.png" || true
-adb logcat -d > "$OUT/logcat.txt" || true
-grep -E "FATAL EXCEPTION|AndroidRuntime|Capacitor|chromium.*(ERROR|Uncaught)|Console" "$OUT/logcat.txt" | head -60 > "$OUT/logcat-important.txt" || true
+# 가상 폰이 죽었으면 하염없이 기다리지 않는다
+timeout 30 adb exec-out screencap -p > "$OUT/99-device-final.png" || true
+timeout 60 adb logcat -d > "$OUT/logcat.txt" || true
+grep -E "FATAL EXCEPTION|AndroidRuntime|Capacitor|chromium.*(ERROR|Uncaught)|Console|lowmemorykiller|F DEBUG|SIGSEGV|SIGABRT" "$OUT/logcat.txt" | head -60 > "$OUT/logcat-important.txt" || true
 echo "----- logcat (중요 줄) -----"
 cat "$OUT/logcat-important.txt" | cut -c1-300 || true
 exit $STATUS

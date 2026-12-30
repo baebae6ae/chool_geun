@@ -4,6 +4,10 @@ name: Test Android app (emulator)
 # 수동으로만 실행한다 (Actions 탭 > Test Android app (emulator) > Run workflow).
 on:
   workflow_dispatch:
+    inputs:
+      dragon_only:
+        description: '드래곤 소각만 자세히 재기 (1이면 켬)'
+        default: ''
 
 permissions:
   contents: write
@@ -50,6 +54,9 @@ jobs:
 
       - name: Run app in emulator and check screens
         uses: reactivecircus/android-emulator-runner@v2
+        timeout-minutes: 25
+        env:
+          DRAGON_ONLY: ${{ inputs.dragon_only }}
         with:
           api-level: 34
           arch: x86_64
