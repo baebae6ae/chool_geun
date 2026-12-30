@@ -1,5 +1,6 @@
 // 드래곤 소각만 자세히 재는 점검: 캔버스·WebGL이 그려지는지, 초당 몇 장인지, 네 방식이 끝까지 가는지
 // 실행: DRAGON_ONLY=1 bash scripts/emulator-e2e.sh
+// 원인을 가를 때: DRAGON_ONLY=tail,tail+noflip 처럼 순서와 바꿀 조건을 적는다
 import CDP from 'chrome-remote-interface';
 import { execSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -45,9 +46,17 @@ await run('캔버스 시험', async () => {
   return r;
 });
 const WAYS = ['fire', 'claw', 'stomp', 'tail'];
-for (const way of ['tail', 'fire', 'claw', 'stomp']) {
-  await run(`드래곤 ${way}`, async () => {
+const CSS = {
+  noflip: '.dragon .dr-flip{transform:none!important}',
+  nolayer: '.dragon *{will-change:auto!important}',
+};
+const spec = (process.env.DRAGON_ONLY ?? '').split(',').filter((x) => WAYS.includes(x.split('+')[0]));
+for (const item of spec.length ? spec : ['tail', 'fire', 'claw', 'stomp']) {
+  const [way, ...opt] = item.split('+');
+  await run(`드래곤 ${item}`, async () => {
     const r = {};
+    const at = (x) => console.log(new Date().toISOString().slice(11, 19), item, x);
+    await ev(`(() => { let s = document.querySelector('#probe-css'); if (!s) { s = document.createElement('style'); s.id = 'probe-css'; document.head.append(s); } s.textContent = ${JSON.stringify(opt.map((o) => CSS[o] ?? '').join(''))}; })()`);
     await ev(`[...document.querySelectorAll('button')].find((b) => /드래곤 소각/.test(b.textContent)).click()`);
     await until(`!!document.querySelector('#dr-wish')`, 10000);
     await sleep(1800);
@@ -56,15 +65,19 @@ for (const way of ['tail', 'fire', 'claw', 'stomp']) {
     // 원하는 방식이 뽑히게 고르는 순간에만 난수를 고정한다
     await ev(`(() => { const s = JSON.parse(localStorage['${KEY}']); const last = Object.values(s.burned ?? {}).sort((a, b) => b.last - a.last)[0]?.way; const pool = ${JSON.stringify(WAYS)}.filter((w) => w !== last); const old = Math.random; Math.random = () => (pool.indexOf('${way}') + 0.5) / pool.length; const i = document.querySelector('#dr-wish'); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(i, '월요일'); i.dispatchEvent(new Event('input', { bubbles: true })); setTimeout(() => { document.querySelector('.dr-field button').click(); Math.random = old; }, 300); })()`);
     await until(`!!document.querySelector('.dragon.face')`, 40000);
+    at('강림');
     r.강림 = await fps(1200);
     r.캔버스 = await ev(`(() => { const c = document.querySelector('.dragon canvas'); return [c.width, c.height, Math.round(c.getBoundingClientRect().width)]; })()`);
     await shot(`2-${way}-face`);
     await until(`!!document.querySelector('.dragon.act .dr-touch')`, 20000);
+    at('차례');
     r.차례 = await fps(1200);
+    at('차례 속도 잼');
     r.동작 = await ev(`document.querySelector('.dr-touch').getAttribute('aria-label')`);
     const key = (k) => ev(`document.querySelector('.dr-touch')?.dispatchEvent(new KeyboardEvent('${k}', { key: ' ', bubbles: true, cancelable: true }))`);
     const t0 = Date.now();
     await key('keydown');
+    at('누름');
     await sleep(way === 'fire' ? 900 : 250);
     await shot(`3-${way}-act`);
     r.없애는중 = await fps(1000);
