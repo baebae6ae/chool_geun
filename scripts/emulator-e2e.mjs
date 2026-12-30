@@ -53,7 +53,8 @@ const show = (a) => {
   return props ? `${a.description ?? ''}{${props}}` : (a.description ?? a.type);
 };
 // 점검 도구가 공유 창을 뒤로 가기로 닫으면 안드로이드가 'Share canceled'를 오류로 기록한다 — 앱 문제가 아님
-const IGNORED = /Share canceled/;
+// BILLING_SETUP_FAILED: 가상 폰에는 플레이스토어가 없어서 난다 (앱은 조용히 넘어간다)
+const IGNORED = /Share canceled|BILLING_SETUP_FAILED/;
 Runtime.consoleAPICalled((e) => e.type === 'error' && !IGNORED.test(e.args.map(show).join(' ')) && errors.push(`console.error: ${e.args.map(show).join(' ').slice(0, 400)}`));
 
 // 웹뷰가 응답하지 않아도 무한정 기다리지 않는다
@@ -94,6 +95,14 @@ const setInput = (selector, value) =>
   })()`).then((ok) => {
     if (!ok) throw new Error(`입력칸 없음: ${selector}`);
   });
+/** 실제 폰 화면을 찍는다 (웹뷰 캡처에는 움직이는 캔버스가 빠진다) */
+const screen = (n) => {
+  try {
+    fs.writeFileSync(`${OUT}/${n}.png`, execSync('adb exec-out screencap -p', { maxBuffer: 1e8, timeout: 30000 }));
+  } catch (e) {
+    console.log('캡처 실패', n, String(e.message).slice(0, 80));
+  }
+};
 const shot = async (n) => {
   try {
     const { data } = await Page.captureScreenshot({ format: 'png' });
@@ -378,7 +387,7 @@ await step('드래곤 소각: 적고, 없애고, 기록에 남음', async () => 
   await click('button', '드래곤 소각');
   await waitFor(`!!document.querySelector('#dr-wish')`, 8000, '적는 화면');
   await sleep(2500);
-  await shot('dragon-1-write');
+  screen('dragon-1-write');
   const over = await ev(`Math.max(...[...document.querySelectorAll('.dr-write *')].map((e) => e.getBoundingClientRect().right)) - innerWidth`);
   if (over > 0) throw new Error(`적는 화면이 ${over}px 넘침`);
   await setInput('#dr-wish', '프린터 또 걸림');
@@ -386,7 +395,7 @@ await step('드래곤 소각: 적고, 없애고, 기록에 남음', async () => 
   await click('.dr-field button', '없애기');
   await waitFor(`!!document.querySelector('.dragon.face')`, 25000, '강림');
   await sleep(1200);
-  await shot('dragon-2-face');
+  screen('dragon-2-face');
   await waitFor(`!!document.querySelector('.dragon.act .dr-touch')`, 15000, '없애기 차례');
   const broken = await ev(`[...document.querySelectorAll('.dragon img')].filter((i) => !i.naturalWidth).map((i) => i.src).join()`);
   if (broken) throw new Error(`그림 없음: ${broken}`);
@@ -396,14 +405,14 @@ await step('드래곤 소각: 적고, 없애고, 기록에 남음', async () => 
   const hold = way.startsWith('꾹');
   await key('keydown');
   await sleep(hold ? 1800 : 350);
-  await shot('dragon-3-act');
+  screen('dragon-3-act');
   for (let i = 0; i < 60 && !(await ev(`!!document.querySelector('.dragon.gone')`)); i++) {
     if (!hold) await key('keydown');
     await sleep(900);
   }
   await waitFor(`!!document.querySelector('.dragon.gone')`, 3000, '소멸');
   await sleep(1800);
-  await shot('dragon-4-gone');
+  screen('dragon-4-gone');
   await waitFor(`!document.querySelector('.dragon')`, 12000, '돌아가기');
   const n = await ev(`Object.values(JSON.parse(localStorage['hamster-worklog:v1']).burned ?? {}).length`);
   if (n !== 1) throw new Error(`기록이 ${n}개`);
