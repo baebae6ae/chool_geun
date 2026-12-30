@@ -45,14 +45,14 @@ await run('캔버스 시험', async () => {
   return r;
 });
 const WAYS = ['fire', 'claw', 'stomp', 'tail'];
-for (const way of ['stomp', 'claw', 'tail', 'fire']) {
+for (const way of ['tail', 'fire', 'claw', 'stomp']) {
   await run(`드래곤 ${way}`, async () => {
     const r = {};
     await ev(`[...document.querySelectorAll('button')].find((b) => /드래곤 소각/.test(b.textContent)).click()`);
     await until(`!!document.querySelector('#dr-wish')`, 10000);
     await sleep(1800);
     r.적기 = await fps(1500);
-    if (way === 'stomp') await shot('1-write');
+    if (way === 'tail') await shot('1-write');
     // 원하는 방식이 뽑히게 고르는 순간에만 난수를 고정한다
     await ev(`(() => { const s = JSON.parse(localStorage['${KEY}']); const last = Object.values(s.burned ?? {}).sort((a, b) => b.last - a.last)[0]?.way; const pool = ${JSON.stringify(WAYS)}.filter((w) => w !== last); const old = Math.random; Math.random = () => (pool.indexOf('${way}') + 0.5) / pool.length; const i = document.querySelector('#dr-wish'); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(i, '월요일'); i.dispatchEvent(new Event('input', { bubbles: true })); setTimeout(() => { document.querySelector('.dr-field button').click(); Math.random = old; }, 300); })()`);
     await until(`!!document.querySelector('.dragon.face')`, 40000);

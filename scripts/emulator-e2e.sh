@@ -25,6 +25,12 @@ if [ -z "$PID" ]; then
 fi
 adb forward tcp:9222 "localabstract:webview_devtools_remote_$PID"
 
+# 가상 폰이 죽을 때 원인을 가리려고 PC 쪽 메모리와 앱 메모리를 5초마다 남긴다
+( while sleep 5; do
+    echo "$(date +%T) 가상폰MB=$(ps -eo rss,args | awk '/[q]emu-system/{s+=$1} END{print int(s/1024)}') PC남음MB=$(free -m | awk '/^Mem/{print $7}') 앱KB=$(timeout 4 adb shell dumpsys meminfo "$PKG" 2>/dev/null | awk '/TOTAL PSS/{print $3; exit}')"
+  done > "$OUT/memory.txt" ) &
+MEM=$!
+
 STATUS=0
 if [ -n "${DRAGON_ONLY:-}" ]; then node scripts/emulator-dragon.mjs || STATUS=$?; else node scripts/emulator-e2e.mjs || STATUS=$?; fi
 
@@ -32,6 +38,11 @@ if [ -n "${DRAGON_ONLY:-}" ]; then node scripts/emulator-dragon.mjs || STATUS=$?
 timeout 30 adb exec-out screencap -p > "$OUT/99-device-final.png" || true
 timeout 60 adb logcat -d > "$OUT/logcat.txt" || true
 grep -E "FATAL EXCEPTION|AndroidRuntime|Capacitor|chromium.*(ERROR|Uncaught)|Console|lowmemorykiller|F DEBUG|SIGSEGV|SIGABRT" "$OUT/logcat.txt" | head -60 > "$OUT/logcat-important.txt" || true
+kill "$MEM" 2>/dev/null || true
+echo "----- 메모리 -----"
+awk 'NR%3==1' "$OUT/memory.txt" | tail -60
+tail -3 "$OUT/memory.txt"
+sudo -n dmesg 2>/dev/null | grep -iE "out of memory|oom-kill|segfault|qemu" | tail -10 || true
 echo "----- logcat (중요 줄) -----"
 cat "$OUT/logcat-important.txt" | cut -c1-300 || true
 exit $STATUS
