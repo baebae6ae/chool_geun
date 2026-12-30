@@ -25,8 +25,8 @@ void main(){vec2 a=vec2(1.,1.7778);vec4 o=vec4(0.);vec2 u=(v-rect.xy)/rect.zw;
  gl_FragColor=vec4(o.rgb,clamp(o.a,0.,1.));}`;
 
 export interface Fire {
-  /** heat 0~1 녹은 정도, jet 0~1 불길 세기 */
-  draw: (time: number, heat: number, jet: number) => void;
+  /** heat 0~1 녹은 정도, jet 0~1 불길 세기. 이 폰에서 그리기 버거우면 false */
+  draw: (time: number, heat: number, jet: number) => boolean;
   dispose: () => void;
 }
 
@@ -77,8 +77,9 @@ export function createFire(cv: HTMLCanvasElement, stone: HTMLCanvasElement, mask
     draw(time, heat, jet) {
       const dt = time - last;
       last = time;
-      if (jet > 0.2 && dt > 0.034 && dt < 0.5) slow++;
-      if (slow > 14 && cv.width > 280) {
+      if (jet > 0.2 && dt > 0.034 && dt < 5) slow += dt > 0.2 ? 5 : 1;
+      if (slow > 14) {
+        if (cv.width <= 270) return dt < 0.2;
         size(cv.width > 400 ? 380 : 270);
         slow = 0;
       }
@@ -86,6 +87,7 @@ export function createFire(cv: HTMLCanvasElement, stone: HTMLCanvasElement, mask
       gl.uniform1f(uh, heat);
       gl.uniform1f(uj, jet);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      return true;
     },
     dispose() {
       gl.getExtension('WEBGL_lose_context')?.loseContext();

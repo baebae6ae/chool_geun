@@ -58,6 +58,8 @@ export class Stage {
   private tweens: Tween[] = [];
   private quake = 0;
   private raf = 0;
+  private k = 1;
+  private slow = 0;
   private last = 0;
   private clock = 0;
   private c: CanvasRenderingContext2D;
@@ -65,17 +67,38 @@ export class Stage {
   constructor(cv: HTMLCanvasElement, private root: HTMLElement) {
     this.c = cv.getContext('2d')!;
     const k = Math.min(1.5, Math.max(0.75, (cv.clientWidth * Math.min(devicePixelRatio || 1, 2)) / W));
-    cv.width = W * k;
-    cv.height = H * k;
-    this.c.scale(k, k);
+    this.fit(k);
     const loop = (t: number) => {
-      const dt = Math.min(0.05, (t - (this.last || t)) / 1000);
+      const real = (t - (this.last || t)) / 1000;
       this.last = t;
-      this.step(dt);
+      // 느린 폰에서는 캔버스 해상도를 낮춘다
+      if (real > 0.045 && real < 3) this.slow++;
+      if (this.slow > 20 && this.k > 0.5) {
+        this.slow = 0;
+        this.fit(this.k * 0.7);
+      }
+      this.step(Math.min(0.05, real), Math.min(0.4, real));
       this.draw();
       this.raf = requestAnimationFrame(loop);
     };
     this.raf = requestAnimationFrame(loop);
+  }
+
+  private fit(k: number) {
+    this.k = k;
+    this.c.canvas.width = W * k;
+    this.c.canvas.height = H * k;
+    this.c.scale(k, k);
+  }
+
+  /** 하던 움직임을 바로 끝내고 비석을 제자리에 세운다 (느린 폰에서 다음 장면이 먼저 와도 비석이 있게) */
+  settle() {
+    for (const t of this.tweens.splice(0)) {
+      t.fn(1);
+      t.done();
+    }
+    this.y = 0;
+    this.show = true;
   }
 
   stop() {
@@ -204,10 +227,11 @@ export class Stage {
     this.bits.push({ kind: 'star', x: W / 2 + tx, y: H * 0.13, vx: 0, vy: 0, r: 90, rot: 0, vr: 1.2, life: 0, max: 0.7, shape: [] });
   }
 
-  private step(dt: number) {
+  /** dt: 돌·불씨의 시간(크게 튀지 않게 묶음), real: 정해진 움직임의 시간(느려도 제때 끝나게) */
+  private step(dt: number, real: number) {
     this.clock += dt;
     for (const t of [...this.tweens]) {
-      t.t += dt * 1000;
+      t.t += real * 1000;
       const k = Math.min(1, t.t / t.ms);
       t.fn(k);
       if (k === 1) {

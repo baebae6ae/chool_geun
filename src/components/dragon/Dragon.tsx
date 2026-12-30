@@ -101,7 +101,7 @@ export function Dragon({ state, now, onBurn, onClose, wish, way: forced }: Props
     const s = stage.current!;
     let off = false;
     if (phase === 'fall') s.wait(620).then(async () => { if (off) return; await s.drop(); buzz([60, 40, 90]); });
-    if (phase === 'eye') { s.show = true; s.y = 0; }
+    if (phase === 'eye') s.settle();
     if (phase === 'face') {
       buzz(120);
       s.shake(18);
@@ -240,7 +240,7 @@ function Act({ way, stage, mask, root, onDone }: { way: Way; stage: Stage; mask:
     let t = 0;
     let tick = 0;
     const loop = (ms: number) => {
-      const dt = Math.min(0.05, (ms - (last || ms)) / 1000);
+      const dt = Math.min(0.25, (ms - (last || ms)) / 1000);
       last = ms;
       t += dt;
       const on = press.current && heat < 1;
@@ -256,7 +256,12 @@ function Act({ way, stage, mask, root, onDone }: { way: Way; stage: Stage; mask:
         }
       }
       if (heat > 0) stage.show = !fire;
-      if (fire) fire.draw(ms / 1000, heat, jet < 0.01 ? 0 : jet);
+      if (fire && !fire.draw(ms / 1000, heat, jet < 0.01 ? 0 : jet)) {
+        // 제일 낮은 해상도로도 버거운 폰: 불길 대신 비석이 타 없어지는 간단한 연출
+        fire = null;
+        cv.remove();
+      }
+      if (fire) stage.scale = 1;
       else stage.scale = 1 - heat;
       if (heat >= 1) {
         stage.show = false;
