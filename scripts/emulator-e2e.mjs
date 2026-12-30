@@ -162,6 +162,46 @@ for (const [name, id] of [['사무실', 'office'], ['도감', 'dex'], ['기록',
   });
 }
 
+await step('드래곤 소각: 적고, 없애고, 기록에 남음', async () => {
+  await click('nav.tabbar button', '오늘');
+  await sleep(700);
+  await closeDialogs();
+  await click('button', '드래곤 소각');
+  await waitFor(`!!document.querySelector('#dr-wish')`, 8000, '적는 화면');
+  await sleep(2500);
+  await shot('dragon-1-write');
+  const over = await ev(`Math.max(...[...document.querySelectorAll('.dr-write *')].map((e) => e.getBoundingClientRect().right)) - innerWidth`);
+  if (over > 0) throw new Error(`적는 화면이 ${over}px 넘침`);
+  await setInput('#dr-wish', '프린터 또 걸림');
+  await sleep(300);
+  await click('.dr-field button', '없애기');
+  await waitFor(`!!document.querySelector('.dragon.face')`, 25000, '강림');
+  await sleep(1200);
+  await shot('dragon-2-face');
+  await waitFor(`!!document.querySelector('.dragon.act .dr-touch')`, 15000, '없애기 차례');
+  const broken = await ev(`[...document.querySelectorAll('.dragon img')].filter((i) => !i.naturalWidth).map((i) => i.src).join()`);
+  if (broken) throw new Error(`그림 없음: ${broken}`);
+  await sleep(900);
+  const way = await ev(`document.querySelector('.dr-touch').getAttribute('aria-label')`);
+  const key = (type) => ev(`document.querySelector('.dr-touch')?.dispatchEvent(new KeyboardEvent('${type}', { key: ' ', bubbles: true, cancelable: true }))`);
+  const hold = way.startsWith('꾹');
+  await key('keydown');
+  await sleep(hold ? 1800 : 350);
+  await shot('dragon-3-act');
+  for (let i = 0; i < 60 && !(await ev(`!!document.querySelector('.dragon.gone')`)); i++) {
+    if (!hold) await key('keydown');
+    await sleep(900);
+  }
+  await waitFor(`!!document.querySelector('.dragon.gone')`, 3000, '소멸');
+  await sleep(1800);
+  await shot('dragon-4-gone');
+  await waitFor(`!document.querySelector('.dragon')`, 12000, '돌아가기');
+  const n = await ev(`Object.values(JSON.parse(localStorage['hamster-worklog:v1']).burned ?? {}).length`);
+  if (n !== 1) throw new Error(`기록이 ${n}개`);
+  const gl = await ev(`!!document.createElement('canvas').getContext('webgl')`);
+  return `${way} · WebGL ${gl}`;
+});
+
 await step('설정 화면 열기와 백업 카드', async () => {
   await click('nav.tabbar button', '오늘');
   await sleep(700);

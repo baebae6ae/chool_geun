@@ -67,12 +67,13 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
-      # 점검 결과 중 위젯 그림만 ci-screens 브랜치에 올려 둔다 (아티팩트를 열 수 없는 환경에서도 git으로 받아 보기 위해)
+      # 점검 결과 중 위젯·드래곤·첫 화면 그림만 ci-screens 브랜치에 올려 둔다 (아티팩트를 열 수 없는 환경에서도 git으로 받아 보기 위해)
       - name: Publish widget screenshots to ci-screens branch
         if: always()
         run: |
           mkdir -p /tmp/pub
           cp e2e-out/widget-*.png /tmp/pub/ 2>/dev/null || true
+          cp e2e-out/dragon-*.png e2e-out/10-first-screen.png e2e-out/20-home.png /tmp/pub/ 2>/dev/null || true
           cp e2e-out/results.json /tmp/pub/ 2>/dev/null || true
           cp e2e-out/logcat-important.txt /tmp/pub/ 2>/dev/null || true
           cd /tmp/pub
