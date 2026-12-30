@@ -81,7 +81,7 @@ export function Onboarding({ custom: initial, onStart }: { custom: Customization
             ‹
           </button>
         ) : (
-          <b>햄스터 출근일지</b>
+          <b>월급 햄스터</b>
         )}
         <span className="ob-dots" role="img" aria-label={`${STEPS}단계 중 ${step + 1}단계`}>
           {Array.from({ length: STEPS }, (_, i) => (

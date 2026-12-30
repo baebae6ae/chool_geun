@@ -13,6 +13,10 @@ export interface NewsItem {
 
 export const NEWS: { version: number; items: NewsItem[] }[] = [
   {
+    version: 11,
+    items: [{ icon: '🐹', text: '앱 이름이 「월급 햄스터」로 바뀌었어요. 쌓아 둔 기록은 그대로예요' }],
+  },
+  {
     version: 10,
     items: [
       { icon: '🐉', text: '드래곤이 완전히 새로 왔어요. 오늘 열받은 일을 적으면 거대한 비석에 새겨져 떨어지고, 흑룡이 없애 줘요' },

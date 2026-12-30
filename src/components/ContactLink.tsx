@@ -17,7 +17,7 @@ function mailto(appInfo: string, error?: string): string {
     `기기: ${typeof navigator === 'undefined' ? '' : navigator.userAgent}`,
     ...(error ? [`오류: ${error}`] : []),
   ].join('\n');
-  return `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent('[햄스터 출근일지] 문의·제안')}&body=${encodeURIComponent(body)}`;
+  return `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent('[월급 햄스터] 문의·제안')}&body=${encodeURIComponent(body)}`;
 }
 
 export function ContactLink({ error, children = '문의·제안' }: { error?: string; children?: React.ReactNode }) {

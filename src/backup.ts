@@ -14,7 +14,7 @@ export function lastBackupAt(): number | null {
 
 function fileName(now: Date) {
   const p = (n: number) => String(n).padStart(2, '0');
-  return `햄스터출근일지-백업-${now.getFullYear()}-${p(now.getMonth() + 1)}-${p(now.getDate())}.json`;
+  return `월급햄스터-백업-${now.getFullYear()}-${p(now.getMonth() + 1)}-${p(now.getDate())}.json`;
 }
 
 /**
@@ -32,7 +32,7 @@ export async function saveBackup(): Promise<boolean> {
     try {
       const [{ Filesystem, Directory, Encoding }, { Share }] = await Promise.all([import('@capacitor/filesystem'), import('@capacitor/share')]);
       const w = await Filesystem.writeFile({ path: name, data: body, directory: Directory.Cache, encoding: Encoding.UTF8 });
-      await Share.share({ title: '햄스터 출근일지 백업', url: w.uri, dialogTitle: '백업 파일 저장' });
+      await Share.share({ title: '월급 햄스터 백업', url: w.uri, dialogTitle: '백업 파일 저장' });
       markDone(now);
       return true;
     } catch (e) {
@@ -44,7 +44,7 @@ export async function saveBackup(): Promise<boolean> {
   const touch = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
   if (touch && navigator.canShare?.({ files: [file] })) {
     try {
-      await navigator.share({ files: [file], title: '햄스터 출근일지 백업' });
+      await navigator.share({ files: [file], title: '월급 햄스터 백업' });
       markDone(now);
       return true;
     } catch (e) {

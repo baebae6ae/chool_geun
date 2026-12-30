@@ -329,7 +329,7 @@ export async function renderCard(d: CardData): Promise<Blob> {
   ctx.fillText(d.dateText, 84, 118);
   ctx.textAlign = 'right';
   ctx.fillStyle = '#a9794f';
-  ctx.fillText('햄스터 출근일지', W - 84, 118);
+  ctx.fillText('월급 햄스터', W - 84, 118);
 
   // 사진 액자: 구도에 따라 햄스터를 크게 자르거나 구석에 놓는다
   const fx = 84;
@@ -459,7 +459,7 @@ export async function renderCard(d: CardData): Promise<Blob> {
   ctx.textAlign = 'left';
   ctx.fillStyle = INK;
   ctx.font = `400 44px Jua, ${sans}`;
-  ctx.fillText('🐹 햄스터 출근일지', 84, by + 52);
+  ctx.fillText('🐹 월급 햄스터', 84, by + 52);
   ctx.fillStyle = INK2;
   ctx.font = `700 30px ${sans}`;
   ctx.fillText('출근하면 번 돈이 실시간으로 쌓이는 앱', 84, by + 92);
@@ -480,7 +480,7 @@ export async function shareCardImage(blob: Blob, name: string): Promise<boolean>
         r.readAsDataURL(blob);
       });
       const w = await Filesystem.writeFile({ path: name, data, directory: Directory.Cache });
-      await Share.share({ title: '햄스터 출근일지', url: w.uri, dialogTitle: '카드 공유' });
+      await Share.share({ title: '월급 햄스터', url: w.uri, dialogTitle: '카드 공유' });
       return true;
     } catch (e) {
       if (/cancel/i.test(String((e as Error)?.message))) return false;
@@ -490,7 +490,7 @@ export async function shareCardImage(blob: Blob, name: string): Promise<boolean>
   const touch = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
   if (touch && navigator.canShare?.({ files: [file] })) {
     try {
-      await navigator.share({ files: [file], title: '햄스터 출근일지' });
+      await navigator.share({ files: [file], title: '월급 햄스터' });
       return true;
     } catch (e) {
       if ((e as DOMException)?.name === 'AbortError') return false;

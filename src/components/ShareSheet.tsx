@@ -69,7 +69,7 @@ export function ShareSheet({ custom, dateKey, dateText, off, payday, nameTag, ch
     if (!blobRef.current || busy) return;
     setBusy(true);
     try {
-      await shareCardImage(blobRef.current, `햄스터출근일지-${dateKey}.jpg`);
+      await shareCardImage(blobRef.current, `월급햄스터-${dateKey}.jpg`);
     } catch {
       setError('공유하지 못했어요. 이미지를 길게 눌러 저장해 보세요.');
     }

@@ -117,7 +117,7 @@ public final class WidgetRenderer {
             v.setInt(R.id.widget_root, "setBackgroundResource", R.drawable.widget_bg_day);
             v.setImageViewResource(R.id.widget_char, R.drawable.widget_char_default);
             v.setViewVisibility(R.id.widget_mold, View.GONE);
-            v.setTextViewText(R.id.widget_label, "햄스터 출근일지");
+            v.setTextViewText(R.id.widget_label, "월급 햄스터");
             v.setViewVisibility(R.id.widget_chrono, View.GONE);
             v.setViewVisibility(R.id.widget_big, View.VISIBLE);
             v.setTextViewText(R.id.widget_big, "앱을 열어 주세요");

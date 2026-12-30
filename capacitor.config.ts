@@ -2,7 +2,7 @@ import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
   appId: 'io.github.baebae6ae.hamsterworklog',
-  appName: '햄스터 출근일지',
+  appName: '월급 햄스터',
   webDir: 'dist',
   android: {
     backgroundColor: '#fdf5e8',

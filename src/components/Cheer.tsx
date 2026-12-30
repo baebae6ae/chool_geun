@@ -77,7 +77,7 @@ function SupportPanel({ custom, count, onSupported, lead, onThanked }: { custom:
         <HamsterSprite custom={custom} pose={{ pose: 'front', action: 'shy' }} />
       </div>
       <p className="cheer-copy">
-        햄스터 출근일지는 광고 없이, 직장인 한 명이 퇴근하고 만들고 있어요.
+        월급 햄스터는 광고 없이, 직장인 한 명이 퇴근하고 만들고 있어요.
         <br />
         재밌게 쓰고 계시다면 커피 한 잔으로 응원해 주세요.
       </p>

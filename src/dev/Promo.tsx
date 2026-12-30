@@ -223,7 +223,7 @@ function End({ t }: P) {
       <Slam t={t} a={0.75} style={{ left: 0, right: 0, top: 70, textAlign: 'center' }}><h1 style={{ fontSize: 176 }}>오늘도 출근 완료!</h1></Slam>
       <Pop t={t} a={1.25} style={{ left: 0, right: 0, top: 300, display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 36 }}>
         <img alt="" src="/icon-512.png" style={{ width: 178, borderRadius: 42, boxShadow: '0 12px 30px #5b3a2a40' }} />
-        <div><div style={{ fontSize: 92, lineHeight: 1.15 }}>햄스터 출근일지</div><div style={{ fontSize: 46, color: '#8b5f4a' }}>Google Play에서 만나요</div></div>
+        <div><div style={{ fontSize: 92, lineHeight: 1.15 }}>월급 햄스터</div><div style={{ fontSize: 46, color: '#8b5f4a' }}>Google Play에서 만나요</div></div>
       </Pop>
     </div>
   );

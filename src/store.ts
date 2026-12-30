@@ -173,7 +173,7 @@ export function restoreFromBackup(text: string): void {
   const candidate = obj && typeof obj === 'object' && 'state' in obj ? obj.state : data;
   const parsed = parseState(JSON.stringify(candidate));
   if (!parsed || !parsed.settings || typeof parsed.days !== 'object' || typeof parsed.collection !== 'object') {
-    throw new Error('햄스터 출근일지 백업 파일이 아니에요.');
+    throw new Error('월급 햄스터 백업 파일이 아니에요.');
   }
   setState(parsed);
 }
