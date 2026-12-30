@@ -9,8 +9,9 @@ on:
         description: '드래곤 소각만 자세히 재기 (1이면 켬, tail,fire+nolayer 처럼 골라도 됨)'
         default: ''
       gpu:
+        # swiftshader_indirect(옛 방식)는 드래곤 화면에서 가상 폰 프로그램 자체가 꺼진다
         description: '가상 폰 그래픽 방식'
-        default: swiftshader_indirect
+        default: swangle_indirect
 
 permissions:
   contents: write
@@ -65,7 +66,7 @@ jobs:
           arch: x86_64
           profile: pixel_6
           force-avd-creation: false
-          emulator-options: -no-window -gpu ${{ inputs.gpu || 'swiftshader_indirect' }} -no-snapshot -noaudio -no-boot-anim
+          emulator-options: -no-window -gpu ${{ inputs.gpu || 'swangle_indirect' }} -no-snapshot -noaudio -no-boot-anim
           disable-animations: true
           script: bash scripts/emulator-e2e.sh
 
