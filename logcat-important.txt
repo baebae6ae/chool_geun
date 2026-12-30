@@ -1,0 +1,60 @@
+12-30 04:19:01.668  2100  2100 D Capacitor: Starting BridgeActivity
+12-30 04:19:01.699  2100  2100 D Capacitor: Registering plugin instance: CapacitorCookies
+12-30 04:19:01.709  2100  2100 D Capacitor: Registering plugin instance: WebView
+12-30 04:19:01.716  2100  2100 D Capacitor: Registering plugin instance: CapacitorHttp
+12-30 04:19:01.720  2100  2100 D Capacitor: Registering plugin instance: SystemBars
+12-30 04:19:01.723  2100  2100 D Capacitor: Registering plugin instance: WidgetBridge
+12-30 04:19:01.725  2100  2100 D Capacitor: Registering plugin instance: InAppReview
+12-30 04:19:01.792  2100  2100 D Capacitor: Registering plugin instance: KeepAwake
+12-30 04:19:01.794  2100  2100 D Capacitor: Registering plugin instance: App
+12-30 04:19:01.796  2100  2100 D Capacitor: Registering plugin instance: Filesystem
+12-30 04:19:01.800  2100  2100 D Capacitor: Registering plugin instance: LocalNotifications
+12-30 04:19:01.822  2100  2100 D Capacitor: Registering plugin instance: Share
+12-30 04:19:01.839  2100  2100 D Capacitor: Registering plugin instance: NativePurchases
+12-30 04:19:01.916  2100  2100 W Capacitor: Unable to read file at path public/plugins
+12-30 04:19:01.920  2100  2100 D Capacitor: Loading app at https://localhost
+12-30 04:19:01.957  2100  2100 D Capacitor: App started
+12-30 04:19:01.980  2100  2100 D Capacitor/AppPlugin: Firing change: true
+12-30 04:19:01.980  2100  2100 V Capacitor/AppPlugin: Notifying listeners for event appStateChange
+12-30 04:19:01.980  2100  2100 D Capacitor/AppPlugin: No listeners found for event appStateChange
+12-30 04:19:01.989  2100  2100 D Capacitor: App resumed
+12-30 04:19:02.065  2100  2228 D Capacitor: Handling local request: https://localhost/
+12-30 04:19:02.921  2100  2229 D Capacitor: Handling local request: https://localhost/assets/index--evl2gnk.js
+12-30 04:19:02.930  2100  2231 D Capacitor: Handling local request: https://localhost/assets/rolldown-runtime-hePW80VL.js
+12-30 04:19:02.937  2100  2234 D Capacitor: Handling local request: https://localhost/assets/customization-WQDQyfRZ.js
+12-30 04:19:02.961  2100  2244 D Capacitor: Handling local request: https://localhost/assets/dist-B-fBiTU6.js
+12-30 04:19:02.988  2100  2245 D Capacitor: Handling local request: https://localhost/assets/platform-B5RlGRIU.js
+12-30 04:19:02.996  2100  2228 D Capacitor: Handling local request: https://localhost/assets/preload-helper-uBIymjUX.js
+12-30 04:19:03.424  2100  2229 D Capacitor: Handling local request: https://localhost/assets/random-C_FqDetr.js
+12-30 04:19:03.425  2100  2231 D Capacitor: Handling local request: https://localhost/assets/index-CSfaH9vJ.css
+12-30 04:19:03.803  2100  2228 D Capacitor: Handling local request: https://localhost/fur/1/hamster-natural-ear.webp
+12-30 04:19:03.814  2100  2228 D Capacitor: Handling local request: https://localhost/fur/1/hamster-natural-body.webp
+12-30 04:19:03.822  2100  2228 D Capacitor: Handling local request: https://localhost/fur/1/hamster-natural-arm.webp
+12-30 04:19:03.830  2100  2228 D Capacitor: Handling local request: https://localhost/fur/1/rabbit-natural-ear.webp
+12-30 04:19:03.831  2100  2228 D Capacitor: Handling local request: https://localhost/fur/1/rabbit-natural-body.webp
+12-30 04:19:03.897  2100  2231 D Capacitor: Handling local request: https://localhost/fur/1/cat-natural-ear.webp
+12-30 04:19:03.917  2100  2244 D Capacitor: Handling local request: https://localhost/fur/1/bird-natural-arm.webp
+12-30 04:19:03.918  2100  2244 D Capacitor: Handling local request: https://localhost/fur/1/cat-natural-arm.webp
+12-30 04:19:03.928  2100  2234 D Capacitor: Handling local request: https://localhost/fur/1/cat-natural-tail.webp
+12-30 04:19:03.929  2100  2234 D Capacitor: Handling local request: https://localhost/assets/jua-ko-B95-gYg2.woff2
+12-30 04:19:03.940  2100  2244 D Capacitor: Handling local request: https://localhost/assets/jua-latin-B0wF3VKp.woff2
+12-30 04:19:03.947  2100  2229 D Capacitor: Handling local request: https://localhost/fur/1/bird-natural-body.webp
+12-30 04:19:03.947  2100  2245 D Capacitor: Handling local request: https://localhost/fur/1/cat-natural-body.webp
+12-30 04:19:03.983  2100  2228 D Capacitor: Handling local request: https://localhost/fur/1/rabbit-natural-arm.webp
+12-30 04:19:04.295  2100  2245 D Capacitor: Handling local request: https://localhost/assets/esm-BwYtBJkr.js
+12-30 04:19:04.319  2100  2228 D Capacitor: Handling local request: https://localhost/assets/esm-C-hHvbV5.js
+12-30 04:19:04.320  2100  2234 D Capacitor: Handling local request: https://localhost/assets/esm-DUYc8a2u.js
+12-30 04:19:04.331  2100  2244 D Capacitor: Handling local request: https://localhost/fur/1/hamster-natural-side.webp
+12-30 04:19:04.341  2100  2229 D Capacitor: Handling local request: https://localhost/fur/1/rabbit-natural-loaf.webp
+12-30 04:19:04.343  2100  2229 D Capacitor: Handling local request: https://localhost/fur/1/bird-natural-side.webp
+12-30 04:19:04.346  2100  2231 D Capacitor: Handling local request: https://localhost/fur/1/hamster-natural-puff.webp
+12-30 04:19:04.348  2100  2228 D Capacitor: Handling local request: https://localhost/fur/1/rabbit-natural-tail.webp
+12-30 04:19:04.349  2100  2245 D Capacitor: Handling local request: https://localhost/fur/1/hamster-natural-loaf.webp
+12-30 04:19:04.349  2100  2234 D Capacitor: Handling local request: https://localhost/fur/1/rabbit-natural-side.webp
+12-30 04:19:04.350  2100  2244 D Capacitor: Handling local request: https://localhost/fur/1/rabbit-natural-puff.webp
+12-30 04:19:04.352  2100  2231 D Capacitor: Handling local request: https://localhost/fur/1/bird-natural-loaf.webp
+12-30 04:19:04.355  2100  2231 D Capacitor: Handling local request: https://localhost/fur/1/cat-natural-loaf.webp
+12-30 04:19:04.363  2100  2245 D Capacitor: Handling local request: https://localhost/fur/1/cat-natural-side.webp
+12-30 04:19:04.371  2100  2228 D Capacitor: Handling local request: https://localhost/fur/1/bird-natural-tail.webp
+12-30 04:19:04.373  2100  2244 D Capacitor: Handling local request: https://localhost/icon-192.png
+12-30 04:19:04.374  2100  2234 D Capacitor: Handling local request: https://localhost/fur/1/cat-natural-puff.webp
