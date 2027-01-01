@@ -1,6 +1,6 @@
 #version 300 es
 precision highp float; precision highp int;
-uniform vec2 R; uniform int S0; uniform float FUR; out vec4 O;
+uniform vec2 R; uniform int S0; uniform float FUR; uniform float CUT; float Aout; out vec4 O;
 // 몸은 부드럽게 이어 붙인 하나의 덩어리. mat: 1털 2살 3눈 4입선 5넥타이 6동전 7바닥 8귀안
 float seed; float h1(){seed=fract(sin(seed*91.17+17.3)*43758.5453);return seed;}
 float smin(float a,float b,float k){float h=max(k-abs(a-b),0.)/k;return min(a,b)-h*h*k*.25;}
@@ -37,7 +37,7 @@ vec2 map(vec3 p){ vec3 q=vec3(abs(p.x),p.yz);float f=furD(p);vec2 r=vec2(f,1);
   vec3 k=p-vec3(0,.49,.90);k.yz=rot(.10)*k.yz;float rr=length(k.xy),cd=max(rr-.285,abs(k.z)-.030);cd=-smin(-cd,-(max(rr-.235,-(k.z-.018))),.012);cd=min(cd,max(won(k.xy)-.017,abs(k.z-.012)-.022));r=U(r,vec2(cd-.006,6));}
  // 발
  vec3 t=q-vec3(.40,.075,.66);t.xz=rot(-.25)*t.xz;float d=ell(t,vec3(.165,.085,.20));for(int i=-1;i<2;i++)d=smin(d,length(t-vec3(float(i)*.085,.015,.165-.02*abs(float(i))))-.058,.03);r=U(r,vec2(d,2));
- r=U(r,vec2(p.y,7));
+ if(CUT<.5)r=U(r,vec2(p.y,7));
  return r;}
 float mapd(vec3 p){return map(p).x;}
 vec3 nrm(vec3 p,float e){vec2 k=vec2(1,-1);return normalize(k.xyy*mapd(p+k.xyy*e)+k.yyx*mapd(p+k.yyx*e)+k.yxy*mapd(p+k.yxy*e)+k.xxx*mapd(p+k.xxx*e));}
@@ -63,7 +63,7 @@ vec3 floorC(vec3 p){return vec3(1.05,.72,.46);}
 vec3 render(vec3 ro,vec3 rd){
  vec3 bg=mix(vec3(1.20,.74,.42),vec3(1.30,1.0,.70),smoothstep(-.06,.16,rd.y+.02));
  float t=6.;vec2 m;int hit=0;for(int i=0;i<150;i++){vec3 p=ro+rd*t;m=map(p);float off=m.y==1.?flen(p):0.;float d=m.x-off;if(m.y!=1.){d=min(d,furD(p)-flen(p));}if(d<.0012){hit=1;break;}t+=d*.82;if(t>16.)break;}
- if(hit==0)return bg;
+ if(CUT>.5)bg=vec3(0);if(hit==0){Aout+=CUT>.5?0.:1.;return bg;}
  vec3 p=ro+rd*t;vec3 acc=vec3(0);float T=1.;
  // 털 껍질 속을 지나가며 가닥을 모은다
  float fd=furD(p),L=flen(p);
@@ -72,8 +72,8 @@ vec3 render(vec3 ro,vec3 rd){
    float u=clamp(d/L,0.,1.);vec3 root=q-n*d-cb*(u*u*.85+u*.25)*L;float cl=vn(root*22.);float g=vn(root*150.)*.72+vn(root*78.)*.28;float den=smoothstep(.34+.42*u+.12*(cl-.5),.60+.42*u+.12*(cl-.5),g);
    float al=1.-exp(-den*st/L*17.);if(al>.003){vec3 c=coat(root)*(.70+.42*u)*(.90+.2*g)*(.93+.14*cl);vec3 nn=normalize(n+cb*.25+(vec3(g,cl,g)-.5)*.35);vec3 cc=light(q,nn,c,.45,sh,mix(a,1.,u*.25));cc+=pow(1.-abs(dot(n,rd)),3.)*.16*u*vec3(1.,.85,.66)*(.35+.65*sh);acc+=T*al*cc;T*=1.-al;}
    if(T<.02)break;tt+=st;}
-  t=tt;if(T<.02)return acc;
-  for(int i=0;i<90;i++){m=map(ro+rd*t);if(m.x<.001)break;t+=m.x*.85;if(t>16.)return acc+T*bg;}
+  t=tt;if(T<.02){Aout+=1.;return acc;}
+  for(int i=0;i<90;i++){m=map(ro+rd*t);if(m.x<.001)break;t+=m.x*.85;if(t>16.){Aout+=CUT>.5?1.-T:1.;return acc+T*bg;}}
   p=ro+rd*t;}
  m=map(p);vec3 n=nrm(p,.002);float a=ao(p,n);vec3 c;
  if(m.y==3.){vec3 r=reflect(rd,n);float fr=pow(1.-clamp(dot(-rd,n),0.,1.),5.);vec3 q=vec3(abs(p.x),p.yz)-EYE;vec3 ir=mix(vec3(.010,.005,.004),vec3(.26,.10,.04),smoothstep(.01,-.10,q.y)*smoothstep(.125,.06,length(q.xy)));float side=sign(p.x);vec2 g=vec2(p.x-side*EYE.x,q.y);float k1=smoothstep(.036,.028,length((g-vec2(-.036,.040))*vec2(1.,.9))),k2=smoothstep(.015,.010,length(g-vec2(.040,-.032)));c=ir*1.5+vec3(1.,.9,.78)*(fr*.35+.012)+vec3(2.6,2.5,2.35)*k1+vec3(1.5,1.4,1.3)*k2;c*=mix(.55,1.,a);}
@@ -81,7 +81,7 @@ vec3 render(vec3 ro,vec3 rd){
  else if(m.y==1.){c=light(p,nrmF(p),coat(p)*.7,.45,shad(p+n*.03,n),a);}
  else if(m.y==6.){vec3 k=p-vec3(0,.49,.90);vec3 r=reflect(rd,n);float f=pow(1.-clamp(dot(-rd,n),0.,1.),5.);float sh=shad(p+n*.01,n);vec3 g=vec3(1.,.50,.07);k.yz=rot(.10)*k.yz;if(won(k.xy)<.018)g=vec3(.72,.27,.03);c=light(p,n,g*.72,.2,sh,a)+env(r)*mix(g,vec3(1),f)*.34*a;}
  else{vec3 al=m.y==2.?vec3(1.,.49,.43):m.y==4.?vec3(.16,.05,.03):vec3(.25,.45,.85);if(p.y>1.05&&m.y==2.)al=vec3(.95,.40,.40);float sh=shad(p+n*.01,n);c=light(p,n,al,.4,sh,a);if(m.y==2.){vec3 r=reflect(rd,n);c+=env(r)*(p.y>1.05?.06:.018);}}
- return acc+T*c;}
-void main(){vec3 s=vec3(0);for(int k=0;k<4;k++){seed=fract(dot(gl_FragCoord.xy,vec2(.06711,.00583))*52.98+float(S0*4+k)*.618);h1();h1();vec2 j=vec2(h1(),h1());vec2 uv=(gl_FragCoord.xy+j-R*.5)/R.y;
+ Aout+=1.;return acc+T*c;}
+void main(){vec3 s=vec3(0);Aout=0.;for(int k=0;k<4;k++){seed=fract(dot(gl_FragCoord.xy,vec2(.06711,.00583))*52.98+float(S0*4+k)*.618);h1();h1();vec2 j=vec2(h1(),h1());vec2 uv=(gl_FragCoord.xy+j-R*.5)/R.y;
   vec3 ro=vec3(-1.3,1.75,9.6),ta=vec3(0,.95,0);vec3 w=normalize(ta-ro),u=normalize(cross(w,vec3(0,1,0))),v=cross(u,w);vec3 rd=normalize(w*3.75+u*uv.x+v*uv.y);s+=min(render(ro,rd),vec3(4.));}
- O=vec4(s/4.,1);}
+ O=vec4(s/4.,Aout/4.);}
