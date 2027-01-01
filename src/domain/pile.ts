@@ -58,6 +58,8 @@ export function coinSlot(i: number): Slot {
 
 const UNIT_NAME: Record<NoteUnit, string> = { 1_000: '천 원', 5_000: '오천 원', 10_000: '만 원', 50_000: '오만 원' };
 const PILE_LINES = ['세다가 해 지겠네. 아, 해 지면 퇴근이지?', '만지지 마요. 닳아요', '이거 다 제가 번 거예요. 아마도', '돈 냄새 킁킁… 좋다', '여기 누우면 허리가 싹 나아요'];
+/** 일하다 말고 돈더미에 올라갔을 때 */
+export const MONEY_LINES = ['잔액 확인 중이에요. 방해 금지', '이 맛에 출근하죠. 이 맛 아니면 안 하고요', '제 돈이에요. 쳐다만 보세요', '음~ 푹신해. 역시 돈방석', '땀 냄새 아니고 돈 냄새예요'];
 /** 돈더미를 눌렀을 때: 몇 장인지 세어 주고 한마디 */
 export function pileLine(p: Pile, rnd: () => number = Math.random): string {
   const coins = p.coins ? ` 동전 ${p.coins}닢` : '';

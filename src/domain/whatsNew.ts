@@ -13,6 +13,14 @@ export interface NewsItem {
 
 export const NEWS: { version: number; items: NewsItem[] }[] = [
   {
+    version: 13,
+    items: [
+      { icon: '🐹', text: '돈이 찰수록 번 돈 카드의 볼이 빵빵해져요. 꽉 차면 방에 동전을 툭 뱉고, 열 닢이 모이면 지폐가 돼요' },
+      { icon: '💸', text: '안 보는 동안 쌓인 돈이 켤 때 한꺼번에 쏟아져요. 돈더미는 눌러도 돼요. 세는 건 친구가 할게요' },
+      { icon: '🏃', text: '퇴근 10초 전부터 같이 세어 드려요. 그다음은 직접 보세요' },
+    ],
+  },
+  {
     version: 12,
     items: [
       { icon: '🎒', text: '퇴근하면 가끔 뭔가 따라와요. 회사에 사는 작은 친구일 수도, 이상한 옷일 수도 있어요. 뭐가 나올지는 저도 몰라요' },

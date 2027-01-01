@@ -11,7 +11,7 @@ export type Place = 'floor' | 'wheel' | 'desk' | 'bed';
 
 export type Step =
   | { t: 'move'; to: number; gait: 'walk' | 'run' }
-  | { t: 'act'; pose: Pose; ms: number; place: Place; rare?: RareId }
+  | { t: 'act'; pose: Pose; ms: number; place: Place; rare?: RareId; /** 시작할 때 돈더미 혼잣말 */ money?: boolean }
   | { t: 'set'; x?: number; facing?: 1 | -1 };
 
 export interface Spots {
@@ -402,6 +402,24 @@ export function initialScene(mood: HamsterMood, s: Spots, rnd: Rnd = Math.random
     default:
       return [{ t: 'set', x: s.desk }, front(mood === 'oneMore' ? 'typeFast' : 'type', between(rnd, 3000, 7000), 'desk')];
   }
+}
+
+/** 근무 중 가끔 일하다 말고 돈더미에 올라가 흐뭇해한다 */
+export const MONEY_BREAK = 0.13;
+export function moneyBreak(s: Spots, x: number, rnd: Rnd = Math.random): Step[] {
+  const a = (['hug', 'heart', 'smug', 'hipsway'] as const)[Math.floor(rnd() * 4)];
+  return [...travel(x, s.bed, rnd), { t: 'act', pose: { pose: 'front', action: a }, ms: between(rnd, 3600, 5200), place: 'floor', money: true }];
+}
+
+/** 퇴근 순간: 만세 → 돈더미로 뛰어올라 춤 → 그대로 하품하고 잔다 */
+export function partyTime(s: Spots, here: Place, rnd: Rnd = Math.random): Step[] {
+  return [
+    front('cheer', 750, here === 'wheel' || here === 'bed' ? 'floor' : here),
+    { t: 'move', to: s.bed, gait: 'run' },
+    front('dance', 4200),
+    front('yawn', 2800),
+    side('sleep', between(rnd, 20000, 40000), 'bed'),
+  ];
 }
 
 /** 출근: 솜 이불에서 일어나 하품·세수하고 책상으로 */

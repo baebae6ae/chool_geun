@@ -3,9 +3,9 @@ import { useClockMode, useWakeLock } from './clockMode';
 import { ClockOutModal, GachaModal, PaydayModal, WhatsNewModal } from './components/Modals';
 import { addDays, atTime, dateKey } from './domain/date';
 import { endOvertime, recordLeft, settleLeft } from './domain/overtime';
-import { applySettings, completedCount, daysUntilPayday, firstDay, markCelebrated, markGachaSeen, reconcile, unseenGacha } from './domain/engine';
+import { applySettings, completedCount, daysUntilPayday, firstDay, markCelebrated, markGachaSeen, missedDay, reconcile, unseenGacha } from './domain/engine';
 import { LOP_DAYS } from './domain/customization';
-import { paydaySummary } from './domain/records';
+import { monthSummary, paydaySummary } from './domain/records';
 import { dayBounds } from './domain/schedule';
 import type { AppState, Customization, Settings } from './domain/types';
 import { sendNotification } from './notify';
@@ -217,11 +217,6 @@ export function App() {
     setState(clearFresh);
     if (got.length) setTimeout(() => pushToast(got.length > 1 ? `🎒 그동안 ${got.length}개가 따라왔어요! 꾸미기에서 봐요` : `🎒 지난 퇴근길에 「${got[0].name}」 따라왔어요!`), 1200);
   }, [freshKey, cardDue]);
-  useEffect(() => {
-    if (!toast) return;
-    const id = setTimeout(() => setToasts((q) => q.slice(1)), 3700);
-    return () => clearTimeout(id);
-  }, [toast]);
 
   // 안드로이드 뒤로가기: 설정 화면 → 닫기, 다른 탭 → 오늘 탭, 그다음엔 앱 내리기
   useEffect(installBackButton, []);
@@ -258,14 +253,71 @@ export function App() {
     setState(reconcile(applySettings(getState(), s, t), t).state);
     setShowSettings(false);
   };
-  // 처음 시작: 돈이 쌓이는 방부터 보여 주고 창은 잠시 뒤에
+  // 처음 시작: 볼에서 동전이 두어 번 떨어지는 걸 볼 때까지 창을 띄우지 않는다
   const [calm, setCalm] = useState(false);
+  // 켜거나 오래 비웠다 돌아오면, 밀린 돈이 쏟아지는 걸 다 본 다음에 창과 알림을 띄운다
+  const [pouring, setPouring] = useState(!!state.settings && tab === 'home' && !reduceMotion);
+  // 퇴근 연출은 보고 있을 때만 한다. 다른 앱에 가 있는 동안 퇴근했으면 돌아왔을 때 처음부터
+  const [away, setAway] = useState(document.visibilityState === 'hidden');
+  const [freed, setFreed] = useState('');
+  const freedRef = useRef(freed);
+  freedRef.current = freed;
+  useEffect(() => {
+    const onVis = () => setAway(document.visibilityState === 'hidden');
+    document.addEventListener('visibilitychange', onVis);
+    return () => document.removeEventListener('visibilitychange', onVis);
+  }, []);
+  useEffect(() => {
+    if (reduceMotion) return;
+    let id: ReturnType<typeof setTimeout> | undefined;
+    const hold = () => {
+      const s = getState();
+      const d = s.days[dateKey(clockNow())];
+      setPouring(true);
+      clearTimeout(id);
+      // 퇴근 연출이 바로 이어질 때는 짧게
+      id = setTimeout(() => setPouring(false), d?.clockedOut && !d.celebrated ? 2300 : 3400);
+    };
+    if (getState().settings) hold();
+    let left = 0;
+    const onVis = () => {
+      if (document.visibilityState === 'hidden') left = Date.now();
+      else {
+        const today = dateKey(clockNow());
+        const d = getState().days[today];
+        const due = !!d?.clockedOut && !d.celebrated && freedRef.current !== today;
+        if (left && (due || Date.now() - left > 5 * 60_000)) hold();
+      }
+    };
+    document.addEventListener('visibilitychange', onVis);
+    return () => {
+      clearTimeout(id);
+      document.removeEventListener('visibilitychange', onVis);
+    };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const quiet = calm || (pouring && tab === 'home');
+  // 알림은 다른 창을 가리지 않게, 창이 다 닫힌 다음에 뜬다
+  const holdToast = quiet || unseenGacha(state).length > 0 || cardDue || newsPending || !!whatsNewOpen;
+  useEffect(() => {
+    if (!toast || holdToast) return;
+    const id = setTimeout(() => setToasts((q) => q.slice(1)), 3700);
+    return () => clearTimeout(id);
+  }, [toast, holdToast]);
+  // 어제 퇴근을 못 봤으면 첫 화면에 한 줄만. 가리는 창 없이 6초 보였으면 본 것으로 친다
+  const missed = state.settings && !calm ? missedDay(state, dateKey(now)) : null;
+  const missedSeen = !!missed && !away && tab === 'home' && !showSettings && !quiet && !holdToast;
+  const missedKey = missed?.date;
+  useEffect(() => {
+    if (!missedSeen || !missedKey) return;
+    const id = setTimeout(() => setState((s) => markCelebrated(s, missedKey)), 6000);
+    return () => clearTimeout(id);
+  }, [missedSeen, missedKey]);
   const start = (s: Settings, custom: Customization) => {
     const t = clockNow();
     // 처음 시작한 사람은 지난 업데이트 소식을 볼 필요가 없다
     setState(settleFinds(firstDay(reconcile(applySettings(markWhatsNewSeen({ ...getState(), custom }), s, t), t).state, t), t));
     setCalm(true);
-    setTimeout(() => setCalm(false), 15_000);
+    setTimeout(() => setCalm(false), 45_000);
     window.scrollTo(0, 0);
   };
 
@@ -283,12 +335,18 @@ export function App() {
   const settings = state.settings;
   const key = dateKey(now);
   const today = state.days[key];
-  const pending = calm ? [] : unseenGacha(state);
+  // 퇴근하면 방에서 한바탕 한 다음에 기록 카드가 올라온다. 퇴근 직전부터는 다른 창이 끼어들지 않는다
+  const toEnd = today && !today.clockedOut ? dayBounds(today.date, today.schedule).end - now : Infinity;
+  const lastCall = tab === 'home' && !reduceMotion && toEnd > -2000 && toEnd < 15_000;
+  const finaleDue = !!today?.clockedOut && !today.celebrated && freed !== key && tab === 'home' && !showSettings && !reduceMotion;
+  const finale = finaleDue && !quiet && !away;
+  const pending = quiet || lastCall || finaleDue ? [] : unseenGacha(state);
   const gacha = pending[0];
-  const showClockOut = !gacha && today?.clockedOut && !today.celebrated;
+  const clockOutDue = !quiet && !gacha && !!today?.clockedOut && !today.celebrated;
+  const showClockOut = clockOutDue && !finaleDue;
   const houseUp = pendingHouseUp(state);
   const isPayday = daysUntilPayday(key, settings.payday) === 0;
-  const showPayday = !gacha && !showClockOut && !showSettings && isPayday && state.paydaySeen !== key;
+  const showPayday = !quiet && !gacha && !clockOutDue && !showSettings && isPayday && state.paydaySeen !== key;
   // 월급날: 다이어리 연출을 먼저 보여 주고, 끝나면(건너뛰면) 이번 달 정리 카드 ('동작 줄이기'면 바로 카드)
   const fresh = freshFinds(state);
   const pay = showPayday
@@ -327,6 +385,8 @@ export function App() {
                   setState((s) => (s.rare?.[id] ? s : { ...s, rare: { ...s.rare, [id]: clockNow() } }))
                 }
                 clock={clock}
+                missed={missed}
+                finale={finale ? () => setFreed(key) : undefined}
                 onState={(fn) => setState(fn)}
               />
             )}
@@ -357,7 +417,7 @@ export function App() {
         )}
       </main>
 
-      {toast && (
+      {toast && !holdToast && (
         <div key={toast.key} className="toast" role="status">
           {toast.text}
         </div>
@@ -427,16 +487,17 @@ export function App() {
         />
       )}
       {sheet === 'support' && <SupportSheet state={state} onSupported={() => setState((s) => recordSupport(s, clockNow()))} onClose={() => setSheet(null)} />}
-      {houseUp && !gacha && !pay && !showClockOut && !showSettings && !whatsNewOpen && (
+      {houseUp && !quiet && !gacha && !pay && !clockOutDue && !showSettings && !whatsNewOpen && (
         <HouseUpModal level={houseUp} custom={state.custom} name={settings.hamsterName} now={now} onClose={() => setState((s) => ({ ...s, houseSeen: houseUp }))} />
       )}
-      {whatsNewOpen && !gacha && !pay && !showClockOut && !showSettings && (
+      {whatsNewOpen && !quiet && !gacha && !pay && !clockOutDue && !showSettings && (
         <WhatsNewModal custom={state.custom} items={whatsNewOpen} onShown={() => setState((s) => markWhatsNewSeen(s))} onClose={() => setWhatsNewOpen(null)} />
       )}
       {showClockOut && today && (
         <ClockOutModal
           day={today}
           custom={state.custom}
+          month={monthSummary(Number(key.slice(0, 4)), Number(key.slice(5, 7)), state.days).earned}
           found={fresh}
           onDiary={(patch) => setState((s) => setDiary(s, today.date, patch))}
           onClose={() => setState((s) => clearFresh(markCelebrated(s, key)))}

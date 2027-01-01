@@ -232,6 +232,13 @@ export function markGachaSeen(state: AppState, key: string, eventId: string, at:
   };
 }
 
+/** 퇴근을 못 보고 지나간 마지막 출근일 (일주일 안). 다음에 켰을 때 한 줄로만 알려 준다 */
+export function missedDay(state: AppState, today: string): DailyWork | null {
+  const last = Object.keys(state.days).filter((k) => k < today).sort().at(-1);
+  const day = last ? state.days[last] : undefined;
+  return day && day.clockedOut && !day.celebrated && day.earned >= 1 && day.date >= addDays(today, -7) ? day : null;
+}
+
 export function markCelebrated(state: AppState, key: string): AppState {
   const day = state.days[key];
   if (!day) return state;
@@ -310,8 +317,9 @@ export function applySettings(state: AppState, settings: Settings, now: number):
 
 /** 처음 시작한 날: 오기 전에 지나간 이벤트는 하나만 알리고(나머지는 도감에), 이미 퇴근한 뒤면 퇴근 연출은 내일부터 */
 export function firstDay(state: AppState, now: number): AppState {
-  // 첫날이 월급날이어도 '한 달 동안 수고했어요'는 다음 달부터
-  let next: AppState = { ...state, paydaySeen: dateKey(now) };
+  // 첫날이 월급날이어도 '한 달 동안 수고했어요'는 다음 달부터. 월급날이 아니면 '월급날 도장' 업적이 딸려 오지 않게 그냥 둔다
+  const payday = !!state.settings && daysUntilPayday(dateKey(now), state.settings.payday) === 0;
+  let next: AppState = payday ? { ...state, paydaySeen: dateKey(now) } : state;
   for (const g of unseenGacha(state).slice(1)) next = markGachaSeen(next, g.date, g.eventId, g.at);
   const key = dateKey(now);
   return next.days[key]?.clockedOut ? markCelebrated(next, key) : next;
