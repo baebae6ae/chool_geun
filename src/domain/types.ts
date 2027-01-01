@@ -121,6 +121,8 @@ export interface DailyWork {
   comment: string;
   /** 퇴근 연출을 이미 봤는지 */
   celebrated: boolean;
+  /** 앱을 안 연 출근일을 나중에 채운 기록 (번 돈과 작업물만 있고 이벤트는 없다) */
+  auto?: boolean;
   /** 실제로 퇴근한 시각 (HH:mm) — 야근 기록 */
   leftAt?: string | null;
   /** 퇴근 시각을 물어봤거나 기록했는지 */
@@ -160,6 +162,8 @@ export interface Goal {
 
 export interface AppState {
   version: 1;
+  /** 마지막으로 앱을 켠 날. 이날과 오늘 사이의 출근일을 채운다 (이 값이 생기기 전의 빈 날은 그대로 둔다) */
+  seenOn?: string;
   /** 기기별 랜덤 시드 — 날짜와 합쳐 가챠 스케줄을 결정적으로 만든다 */
   seed: number;
   settings: Settings | null;
