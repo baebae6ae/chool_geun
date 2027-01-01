@@ -289,6 +289,28 @@ textarea:focus { outline: 0; border-color: var(--accent); }
   91% { transform: translateY(-4px); animation-timing-function: ease-in; }
   to { transform: none; }
 }
+/* 보고 있는 동안 벌린 돈: 날아온 그림(moneyFx)이 닿는 순간 나타나 통 튄다 */
+.mp-at { position: absolute; bottom: 8px; width: 0; height: 0; }
+.mp-land { animation: mp-land 0.3s ease-out both; }
+.mp-land.coin { animation: mp-hop 0.42s both; }
+@keyframes mp-land {
+  from { opacity: 0; transform: scale(1.06); }
+  10% { opacity: 1; }
+  to { opacity: 1; transform: none; }
+}
+@keyframes mp-hop {
+  from { opacity: 0; transform: none; }
+  5% { opacity: 1; transform: none; animation-timing-function: cubic-bezier(0.2, 0.7, 0.5, 1); }
+  38% { transform: translateY(-15px); animation-timing-function: cubic-bezier(0.5, 0, 0.8, 0.4); }
+  68% { transform: none; animation-timing-function: ease-out; }
+  84% { transform: translateY(-4px); animation-timing-function: ease-in; }
+  to { opacity: 1; transform: none; }
+}
+.money-fx { position: fixed; inset: 0; z-index: 12; overflow: hidden; pointer-events: none; }
+.money-fx > * { position: absolute; left: 0; top: 0; max-width: none; will-change: transform; }
+.mf-dot { width: 6px; height: 6px; margin: -3px; border-radius: 50%; background: #ffc93c; }
+.mf-star { width: 13px; height: 13px; margin: -6.5px; background: #fff3bf; clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%); }
+.mf-ring { width: 120px; height: 120px; margin: -60px; border-radius: 50%; background: radial-gradient(circle, #fffbe2 0, rgba(255, 226, 122, 0.85) 35%, rgba(255, 214, 92, 0) 70%); }
 
 /* ---------- 오늘: 돈이 주인공 ---------- */
 .ambient { gap: 0; }
@@ -513,7 +535,12 @@ textarea:focus { outline: 0; border-color: var(--accent); }
 @media (prefers-reduced-motion: reduce) {
   .mp-drop,
   .mp-drop.coin,
+  .mp-land,
+  .mp-land.coin,
+  .coin-gauge i.on::after,
   .coin-pop { animation: none; }
+  .cheek,
+  .cheek-line { transition: none; }
 }
 
 /* =====================================================================
@@ -688,6 +715,51 @@ textarea:focus { border-color: var(--pl); }
   opacity: 0.72;
 }
 .hero-face i + i { left: auto; right: 9px; }
+/* 볼주머니: 돈이 차는 만큼(--puff 0~1) 밖으로 불룩해진다. 선은 얼굴 뒤, 살은 얼굴 앞이라 이음매가 없다 */
+.cheek,
+.cheek-line {
+  position: absolute;
+  bottom: 4px;
+  width: 40px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--fur);
+  transition: transform 0.34s cubic-bezier(0.3, 1.8, 0.5, 1);
+}
+.cheek { z-index: -1; }
+.cheek-line { z-index: -2; box-shadow: 0 0 0 2.4px var(--pl), 3px 4px 0 2px rgba(123, 75, 56, 0.2); }
+.cheek.l,
+.cheek-line.l { left: 3px; transform: translateX(calc(var(--puff, 0) * -12px)) scale(calc(0.8 + var(--puff, 0) * 0.28)); }
+.cheek.r,
+.cheek-line.r { right: 3px; transform: translateX(calc(var(--puff, 0) * 12px)) scale(calc(0.8 + var(--puff, 0) * 0.28)); }
+.cheek::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 21px;
+  height: 12px;
+  margin: -5px -10.5px;
+  border-radius: 50%;
+  background: #ff9488;
+  opacity: calc(0.62 + var(--puff, 0) * 0.3);
+}
+.coin-gauge { display: flex; justify-content: center; gap: 6px; height: 10px; margin: 1px 0 2px; align-items: center; }
+.coin-gauge i { position: relative; width: 9px; height: 9px; border-radius: 50%; background: rgba(123, 75, 56, 0.2); }
+.coin-gauge i::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff0a8 0, #ffce47 45%, #eda51c 100%);
+  box-shadow: 0 0 0 1.5px #8a5526;
+  transform: scale(0);
+}
+.coin-gauge i.on::after { transform: none; animation: gauge-in 0.36s cubic-bezier(0.3, 2.2, 0.5, 1); }
+.coin-gauge.still i.on::after { animation: none; }
+.coin-gauge.rest { opacity: 0.5; }
+@keyframes gauge-in { from { transform: scale(0); } }
+
 /* 내릴 때 귀 사이로 뒤 화면이 비치지 않게 */
 .hero-back {
   position: absolute;
@@ -715,7 +787,7 @@ textarea:focus { border-color: var(--pl); }
 .hero-sub { margin: 9px 0 10px; }
 .coin-pop { right: -4px; top: -12px; z-index: 3; border: 2px solid #7b4b38; }
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) .hero-face { filter: brightness(0.9); }
+  :root:not([data-theme='light']) :is(.hero-face, .cheek) { filter: brightness(0.9); }
 }
 
 /* 오늘의 한마디: 캐릭터가 옆에서 말한다 */
@@ -826,4 +898,112 @@ html[data-overtime] .app::before { background: none; }
   .ob { gap: 6px; }
   .ob-body { gap: 10px; }
   .ob h1 { font-size: 1.5rem; }
+}
+
+/* ---------- 퇴근 ---------- */
+/* 마지막 10초 */
+.count-ten {
+  position: absolute;
+  left: 50%;
+  top: 8px;
+  z-index: 7;
+  width: 3em;
+  margin-left: -1.5em;
+  text-align: center;
+  font-family: var(--jua);
+  font-weight: 400;
+  font-size: 6.4rem;
+  line-height: 1;
+  color: #fffdf6;
+  -webkit-text-stroke: 10px #b4472f;
+  paint-order: stroke fill;
+  pointer-events: none;
+  animation: count-ten 1s cubic-bezier(0.2, 1.6, 0.4, 1) both;
+}
+@keyframes count-ten {
+  from { transform: scale(2.1); opacity: 0; }
+  28% { transform: none; opacity: 1; animation-timing-function: ease-in; }
+  76% { transform: scale(0.96); opacity: 1; }
+  to { transform: scale(0.8); opacity: 0; }
+}
+/* 할 일 카드들이 책상 쓸어버리듯 떨어진다 */
+.ambient.freed .ambient-body > :not(.habitat-wrap),
+.ambient.freed .hero-sub { pointer-events: none; animation: swept 0.85s cubic-bezier(0.5, -0.35, 0.9, 0.5) both; --r: 9deg; }
+.ambient.freed .hero-sub,
+.ambient.freed .habitat-status { animation: swept-fade 0.2s both; }
+.ambient.freed .ambient-body > :nth-child(2n) { --r: -12deg; animation-delay: 0.07s; }
+.ambient.freed .ambient-body > :nth-child(3n) { --r: 15deg; animation-delay: 0.14s; }
+.ambient.freed .ambient-body > :nth-child(5n) { --r: -7deg; animation-delay: 0.03s; }
+@keyframes swept { to { transform: translateY(110vh) rotate(var(--r)); } }
+@keyframes swept-fade { to { opacity: 0; } }
+.tabbar { transition: translate 0.45s cubic-bezier(0.5, -0.2, 0.8, 0.6); }
+html[data-freed] .tabbar { translate: 0 130%; }
+html[data-freed] { overflow: hidden; }
+.freedom {
+  position: fixed;
+  inset: 0;
+  z-index: 13;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #4a2f25;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.freedom-box {
+  position: absolute;
+  left: var(--x);
+  right: 0;
+  top: var(--y);
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding-bottom: 4vh;
+}
+.freedom b { display: flex; font-family: var(--jua); font-weight: 400; font-size: min(8.4rem, calc((100vw - var(--x)) * 0.36), calc((100dvh - var(--y)) * 0.42)); line-height: 1; }
+.freedom b i {
+  font-style: normal;
+  color: #ff8f5c;
+  -webkit-text-stroke: 0.105em #5b3323;
+  paint-order: stroke fill;
+  animation: freedom-slam 0.5s cubic-bezier(0.2, 1.5, 0.4, 1) calc(0.12s + var(--i) * 0.13s) both, freedom-sway 0.9s ease-in-out calc(0.9s + var(--i) * 0.12s) infinite alternate;
+}
+.freedom b i:nth-child(2) { color: #ffc93c; }
+.freedom b i:nth-child(3) { color: #63bfa2; }
+@keyframes freedom-slam { from { transform: scale(3) rotate(-14deg); opacity: 0; } }
+@keyframes freedom-sway { from { translate: 0 4px; rotate: -3deg; } to { translate: 0 -6px; rotate: 3deg; } }
+.freedom small {
+  padding: 8px 18px;
+  font-family: var(--jua);
+  font-size: 1.2rem;
+  background: #ffefb8;
+  color: #4a2f25;
+  border: 2.2px solid var(--pl);
+  border-radius: 99px;
+  box-shadow: var(--drop);
+  animation: freedom-slam 0.4s cubic-bezier(0.2, 1.4, 0.4, 1) 0.75s both;
+}
+.ambient .hero-money-label.pour { color: #a63d16; animation: pour-in 0.45s cubic-bezier(0.3, 1.8, 0.5, 1) both; }
+@keyframes pour-in { from { transform: translateY(8px) scale(0.7); opacity: 0; } }
+
+/* 퇴근 카드: 돈부터 */
+.co-money { position: relative; z-index: 0; display: grid; justify-items: center; margin: calc(var(--ear) + 2px) 0 2px; padding: 9px 12px 10px; color: #4a2f25; }
+.co-money small { font-family: var(--jua); font-size: 0.95rem; color: #96481a; }
+.co-money strong { font-family: var(--jua); font-weight: 400; font-size: clamp(2.2rem, 12vw, 3.1rem); line-height: 1.1; }
+.co-money .co-month { font-size: 0.86rem; font-weight: 600; color: #7a4a2e; }
+.co-money .stamp-slam { position: absolute; right: -6px; top: -26px; width: 58px; height: 58px; background: rgba(255, 253, 249, 0.86); }
+.co-money .stamp-slam small { font-family: inherit; font-size: 0.56rem; color: inherit; }
+.co-item { display: flex; align-items: center; justify-content: center; gap: 8px; }
+.co-item > span { width: 40px; height: 40px; font-size: 2rem; line-height: 40px; }
+.co-item > span > * { width: 100%; height: 100%; }
+.co-item b { font-family: var(--jua); font-weight: 400; font-size: 1.08rem; }
+.co-item em { font-style: normal; font-weight: 700; color: var(--ink-2); }
+.co-item.muted > span { filter: grayscale(0.8); opacity: 0.6; }
+
+@media (prefers-reduced-motion: reduce) {
+  .count-ten,
+  .ambient .hero-money-label.pour { animation: none; }
 }

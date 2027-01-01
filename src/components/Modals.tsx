@@ -9,7 +9,7 @@ import { formatWon, itemOf } from '../domain/records';
 import type { Customization, DailyWork, Rarity, Diary } from '../domain/types';
 import { buzz } from '../haptics';
 import { HamsterSprite } from './hamster/HamsterSprite';
-import { ProgressBar } from './WorkBuild';
+import { earRise, FaceEars, furCard } from './FaceEars';
 import { ItemIcon } from './ItemIcon';
 import { EventIcon } from './EventIcon';
 import { useBackHandler } from '../backStack';
@@ -94,7 +94,7 @@ function FoundCard({ list, custom }: { list: Found[]; custom: Customization }) {
 }
 
 /** 기획서 10. 퇴근 연출 */
-export function ClockOutModal({ day, custom, found = [], onClose, onRecord, onDiary }: { day: DailyWork; custom: Customization; found?: Found[]; onClose: () => void; onRecord: () => void; onDiary?: (patch: Partial<Diary>) => void }) {
+export function ClockOutModal({ day, custom, month = 0, found = [], onClose, onRecord, onDiary }: { day: DailyWork; custom: Customization; /** 이번 달에 번 돈 (오늘 포함) */ month?: number; found?: Found[]; onClose: () => void; onRecord: () => void; onDiary?: (patch: Partial<Diary>) => void }) {
   const item = itemOf(day);
   const [leaving, setLeaving] = useState(false);
   useEffect(() => {
@@ -106,38 +106,27 @@ export function ClockOutModal({ day, custom, found = [], onClose, onRecord, onDi
     setTimeout(then, 240);
   };
   useBackHandler(true, () => leave(onClose));
+  const won = Math.floor(day.earned);
   return (
     <div className={`overlay ${leaving ? 'leaving' : ''}`} role="dialog" aria-modal="true" aria-label="퇴근">
-      <div className={`sheet clockout ${day.completed ? 'done' : ''}`}>
-        <div className="clockout-lane" aria-hidden>
-          <div className="clockout-walker">
-            <HamsterSprite custom={custom} pose={{ pose: 'side', action: 'walk' }} />
+      <div className="sheet clockout">
+        <h2>{day.completed ? '오늘도 무사히 퇴근!' : '오늘은 여기까지!'}</h2>
+        <div className="co-money" style={{ '--fur': furCard(custom), '--ear': `${earRise(custom)}px` } as React.CSSProperties}>
+          <FaceEars custom={custom} />
+          <span className="hero-face" aria-hidden><i /><i /></span>
+          <small>오늘 번 돈</small>
+          <strong>{formatWon(won)}</strong>
+          {month > won && <span className="co-month">{Number(day.date.slice(5, 7))}월에 모은 돈 {formatWon(Math.floor(month))}</span>}
+          <div className="stamp-slam" aria-label="출근 도장">
+            <span>🐾</span>
+            <small>출근 도장</small>
           </div>
         </div>
-        {day.completed ? (
-          <>
-            <div className="confetti stagger" aria-hidden>🎉✨🎊✨🎉</div>
-            <h2 className="stagger">✨ 오늘의 작업 완료! ✨</h2>
-            <div className="clockout-item stagger pop-late"><ItemIcon item={item} /></div>
-            <p className="clockout-name stagger">{item.name} 완성</p>
-          </>
-        ) : (
-          <>
-            <h2>🐹 오늘은 여기까지!</h2>
-            <div className="clockout-item muted"><ItemIcon item={item} /></div>
-            <p className="clockout-name">{item.name}은 내일 이어서 만들어요</p>
-          </>
-        )}
         {found.length > 0 && <FoundCard list={found} custom={custom} />}
-        <div className="stamp-slam" aria-label="출근 도장">
-          <span>🐾</span>
-          <small>출근 도장</small>
-        </div>
-        <div className="kv stagger">
-          <span>오늘의 작업량</span>
-          <ProgressBar value={day.progress} />
-          <span>오늘 번 돈</span>
-          <strong>{formatWon(Math.floor(day.earned))}</strong>
+        <div className={`co-item${day.completed ? '' : ' muted'}`}>
+          <span aria-hidden><ItemIcon item={item} /></span>
+          <b>{day.completed ? `${item.name} 완성` : `${item.name}, 내일 이어서 만들어요`}</b>
+          {!day.completed && <em>{Math.floor(day.progress * 100)}%</em>}
         </div>
         {onDiary && <DiaryEditor diary={day.diary} onChange={onDiary} />}
         <button className="btn primary" onClick={() => leave(onRecord)}>오늘의 기록 보기</button>

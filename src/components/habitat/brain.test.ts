@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { HamsterMood } from '../../domain/schedule';
-import { endDay, initialScene, placeAt, planErrand, spotsFor, startDay, travel, type Step } from './brain';
+import { endDay, initialScene, moneyBreak, partyTime, placeAt, planErrand, spotsFor, startDay, travel, type Step } from './brain';
 
 const S = spotsFor(358);
 const seeded = (seed: number) => () => {
@@ -195,5 +195,21 @@ describe('habitat brain', () => {
     expect(placeAt(slam, S.bed, S, true)).toBe('bed');
     expect(placeAt(slam, S.bed, S, false)).toBe('floor');
     expect(placeAt({ ...slam, place: 'wheel' }, S.wheel, S, true)).toBe('wheel');
+  });
+});
+
+describe('돈에 반응하기', () => {
+  it('일하다 말고 돈더미로 가서 혼잣말을 한다', () => {
+    const steps = moneyBreak(S, S.desk, seeded(5));
+    expect(steps.filter((s) => s.t === 'move').at(-1)).toMatchObject({ to: S.bed });
+    expect(steps.at(-1)).toMatchObject({ t: 'act', place: 'floor', money: true });
+  });
+  it('퇴근하면 만세 → 돈더미 위에서 춤 → 잠', () => {
+    for (const here of ['desk', 'floor', 'wheel', 'bed'] as const) {
+      const steps = partyTime(S, here, seeded(5));
+      expect(steps.map((s) => (s.t === 'act' ? s.pose.action : s.t))).toEqual(['cheer', 'move', 'dance', 'yawn', 'sleep']);
+      // 쳇바퀴나 이불에 있었으면 내려와서 한다
+      expect(steps[0]).toMatchObject({ place: here === 'desk' ? 'desk' : 'floor' });
+    }
   });
 });

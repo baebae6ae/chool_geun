@@ -2,16 +2,20 @@
 import { memo, useEffect, useMemo, useRef, type CSSProperties } from 'react';
 import { Art } from '../Art';
 import { coinSlot, noteSlot, pileHeight, pileOf, type NoteUnit } from '../../domain/pile';
+import { COIN_MS, NOTE_MS } from '../../moneyFx';
 
 /** 떨어지는 높이(px). 방 천장 위에서 시작한다 */
 const FALL = 236;
 const drop = (delay: number, y: number): CSSProperties => ({ '--fall': `${-(FALL - y)}px`, animationDelay: `${delay}ms` }) as CSSProperties;
 
+/** 보고 있는 동안 벌린 돈은 볼에서 날아와(moneyFx) 이때 자리에 나타난다 */
+const LIVE = -1;
+
 const NoteAt = memo(function NoteAt({ i, unit, delay }: { i: number; unit: NoteUnit; delay: number | null }) {
   const s = noteSlot(i);
   return (
     <g transform={`translate(${s.x.toFixed(1)} ${(-s.y).toFixed(1)})`}>
-      <g className={delay === null ? undefined : 'mp-drop'} style={delay === null ? undefined : drop(delay, s.y)}>
+      <g className={delay === null ? undefined : delay === LIVE ? 'mp-land' : 'mp-drop'} style={delay === null ? undefined : delay === LIVE ? { animationDelay: `${NOTE_MS - 30}ms` } : drop(delay, s.y)}>
         <g transform={`rotate(${s.r.toFixed(0)})`}>
           <Art id={`note${unit}-${(i * 7 + (i >> 2)) % 6}`} />
         </g>
@@ -46,19 +50,29 @@ export function MoneyPile({ x, earned, total, seen, layer, onTouch }: Props) {
   const f = from.current;
   const burst = f.at - f.notes;
   const gap = burst > 0 ? Math.min(90, 1500 / burst) : 0;
-  const delayOf = (i: number) => (i < f.notes ? null : i < f.at ? (i - f.notes) * gap : 0);
+  const delayOf = (i: number) => (i < f.notes ? null : i < f.at ? (i - f.notes) * gap : LIVE);
   const body = useRef<SVGGElement>(null);
-  const jolt = () =>
-    body.current?.animate?.([{ transform: 'scaleY(1)' }, { transform: 'scaleY(0.93) scaleX(1.02)' }, { transform: 'scaleY(1.03)' }, { transform: 'scaleY(1)' }], { duration: 320, easing: 'ease-out' });
-  // 지폐가 새로 얹히는 순간 더미가 살짝 출렁
-  const last = useRef(p.notes);
+  const jolt = (k = 1) =>
+    body.current?.animate?.(
+      [{ transform: 'scaleY(1)' }, { transform: `scaleY(${1 - 0.1 * k}) scaleX(${1 + 0.03 * k})` }, { transform: `scaleY(${1 + 0.045 * k})` }, { transform: 'scaleY(1)' }],
+      { duration: 340, easing: 'ease-out' },
+    );
+  // 동전이 떨어지거나 지폐가 얹히는 순간 더미가 출렁
+  const last = useRef({ notes: p.notes, coins: p.coins });
   useEffect(() => {
-    const grew = p.notes > last.current;
-    last.current = p.notes;
-    if (!grew) return;
-    const id = setTimeout(jolt, 420);
-    return () => clearTimeout(id);
-  }, [p.notes]);
+    const was = last.current;
+    last.current = { notes: p.notes, coins: p.coins };
+    if (p.notes < was.notes || (p.notes === was.notes && p.coins <= was.coins)) return;
+    const ids = [setTimeout(() => jolt(0.5), COIN_MS)];
+    if (p.notes > was.notes) ids.push(setTimeout(() => jolt(), NOTE_MS));
+    return () => ids.forEach(clearTimeout);
+  }, [p.notes, p.coins]);
+  // 쏟아지는 동안엔 계속 들썩들썩
+  useEffect(() => {
+    if (burst < 8) return;
+    const ids = [620, 900, 1180, 1460, 1740, 2060].map((t, i) => setTimeout(() => jolt(i === 5 ? 1.3 : 0.6), t));
+    return () => ids.forEach(clearTimeout);
+  }, [burst]);
   const order = useMemo(
     () =>
       Array.from({ length: p.notes }, (_, i) => i)
@@ -87,9 +101,10 @@ export function MoneyPile({ x, earned, total, seen, layer, onTouch }: Props) {
           Array.from({ length: p.coins }, (_, i) => {
             const s = coinSlot(i);
             const quiet = p.notes === f.at && i < f.coins;
+            const live = p.notes !== f.at || i >= f.coinsAt;
             return (
               <g key={`${p.notes}-${i}`} transform={`translate(${s.x.toFixed(1)} ${(-s.y + 1).toFixed(1)})`}>
-                <g className={quiet ? undefined : 'mp-drop coin'} style={quiet ? undefined : drop(p.notes === f.at && i < f.coinsAt ? burst * gap + i * 60 : 0, s.y)}>
+                <g className={quiet ? undefined : live ? 'mp-land coin' : 'mp-drop coin'} style={quiet ? undefined : live ? { animationDelay: `${COIN_MS - 20}ms` } : drop(burst * gap + i * 60, s.y)}>
                   <g transform={`rotate(${s.r.toFixed(0)})`}>
                     <Art id="coin" />
                   </g>

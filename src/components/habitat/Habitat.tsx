@@ -1,10 +1,11 @@
 import { pileHeight, pileOf } from '../../domain/pile';
 import { MoneyPile } from './MoneyPile';
+import { COIN_MS } from '../../moneyFx';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { HamsterMood } from '../../domain/schedule';
 import type { Customization } from '../../domain/types';
 import { HamsterSprite, type FrontAction, type Pose } from '../hamster/HamsterSprite';
-import { ACTIVITY_LABEL, endDay, initialScene, placeAt, planErrand, spotsFor, startDay, travel, type Place, type Step } from './brain';
+import { ACTIVITY_LABEL, endDay, initialScene, moneyBreak, MONEY_BREAK, partyTime, placeAt, planErrand, spotsFor, startDay, travel, type Place, type Step } from './brain';
 import { buzz } from '../../haptics';
 import { THING_ACTION, THING_LABEL, type Thing } from '../../domain/play';
 import type { RareId } from '../../domain/rare';
@@ -27,7 +28,18 @@ export interface PileInfo {
   run: string;
 }
 
+/** 돈에 일어난 일: 동전이 떨어짐 · 지폐가 됨 · 환산 단계를 넘음 · 밀린 돈이 쏟아짐 · 퇴근 10초 전 · 퇴근 */
+export interface Cash {
+  id: number;
+  kind: 'coin' | 'note' | 'big' | 'pour' | 'last' | 'party';
+}
+
 interface Props {
+  cash?: Cash | null;
+  /** 돈더미에 올라가 흐뭇해하기 시작할 때 */
+  onMoney?: () => void;
+  /** 방 벽 앞에 겹쳐 놓는 것 (퇴근 카운트다운) */
+  children?: React.ReactNode;
   /** 있으면 이불 둘레에 돈이 쌓인다 */
   pile?: PileInfo | null;
   onPile?: () => void;
@@ -123,7 +135,7 @@ const reducedMotion = () => typeof matchMedia !== 'undefined' && matchMedia('(pr
 /** 방의 기준 높이. 탁상시계 화면에선 이 높이를 칸에 맞춰 확대한다 */
 const BASE_H = 236;
 
-export function Habitat({ custom, mood, name, now, fit = false, today = null, bubble, payday = false, vibe = null, house = 1, onRare, onInteract, onTouch, bond, season, moment, reaction, overtimeMin = null, pile = null, onPile }: Props) {
+export function Habitat({ custom, mood, name, now, fit = false, today = null, bubble, payday = false, vibe = null, house = 1, onRare, onInteract, onTouch, bond, season, moment, reaction, overtimeMin = null, pile = null, onPile, cash = null, onMoney, children }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const frame = useRef<HTMLDivElement>(null);
   const bubbleEl = useRef<HTMLDivElement>(null);
@@ -160,6 +172,8 @@ export function Habitat({ custom, mood, name, now, fit = false, today = null, bu
   const onRareRef = useRef(onRare);
   const onInteractRef = useRef(onInteract);
   const onTouchRef = useRef(onTouch);
+  const onMoneyRef = useRef(onMoney);
+  onMoneyRef.current = onMoney;
   const taps = useRef<number[]>([]);
   const feedUntil = useRef(0);
   spotsRef.current = spots;
@@ -307,7 +321,8 @@ export function Habitat({ custom, mood, name, now, fit = false, today = null, bu
         if (queue.current.length === 0) {
           // 퇴근하면 창가 대신 돈더미 위에서 논다
           const s = spotsRef.current;
-          const plan = planErrand(
+          const shiny = raisedRef.current && IN_OFFICE.includes(moodRef.current) && moodRef.current !== 'oneMore' && lastErrand.current !== 'money' && Math.random() < MONEY_BREAK;
+          const plan = shiny ? { name: 'money', steps: moneyBreak(s, x.current) } : planErrand(
             moodRef.current,
             raisedRef.current && moodRef.current === 'off' ? { ...s, window: s.bed, wanderMin: s.bed - 8, wanderMax: s.bed + 8 } : s,
             x.current,
@@ -332,6 +347,7 @@ export function Habitat({ custom, mood, name, now, fit = false, today = null, bu
           saveSnapshot();
         } else if (step.t === 'act') {
           patch({ pose: step.pose, place: placeAt(step, x.current, spotsRef.current, raisedRef.current) });
+          if (step.money && document.visibilityState === 'visible') onMoneyRef.current?.();
           if (step.rare && document.visibilityState === 'visible') onRareRef.current?.(step.rare);
           saveSnapshot();
         } else {
@@ -444,6 +460,53 @@ export function Habitat({ custom, mood, name, now, fit = false, today = null, bu
     inject(moment.beats.map((b) => act(b.action, b.ms, pl)));
   }, [moment, inject]);
 
+  // 돈이 떨어지면 쿵 하고 몸이 튀고, 지폐가 되면 만세, 많이 모이면 춤
+  const lift = useRef<HTMLDivElement>(null);
+  const lastCash = useRef(0);
+  useEffect(() => {
+    if (!cash || cash.id === lastCash.current) return;
+    lastCash.current = cash.id;
+    const hop = (h: number) => {
+      if (reducedMotion()) return;
+      // translate·scale은 따로 더해지는 속성이라 자리 잡는 transform과 부딪히지 않는다
+      lift.current?.animate?.(
+        [
+          { translate: '0 0', scale: '1 1' },
+          { translate: '0 0', scale: '1.07 0.9', offset: 0.18 },
+          { translate: `0 ${-h}px`, scale: '0.96 1.06', offset: 0.5 },
+          { translate: '0 0', scale: '1.06 0.92', offset: 0.82 },
+          { translate: '0 0', scale: '1 1' },
+        ],
+        { duration: 420, easing: 'ease-out' },
+      );
+    };
+    /** 걷던 중이면 잠깐 멈춰서 하고, 가던 길을 마저 간다 */
+    const now = (action: FrontAction, ms: number) => {
+      const c = cur.current;
+      const going = c?.step.t === 'move' ? c.step : null;
+      const pl = viewRef.current.place;
+      queue.current.unshift(act(action, ms, pl === 'wheel' || pl === 'bed' ? 'floor' : pl), ...(going ? [going] : []));
+      cur.current = null;
+    };
+    const ids: ReturnType<typeof setTimeout>[] = [];
+    const later = (ms: number, fn: () => void) => ids.push(setTimeout(fn, ms));
+    const awake = IN_OFFICE.includes(moodRef.current) && !overtimeRef.current;
+    if (cash.kind === 'party') {
+      queue.current = partyTime(spotsRef.current, viewRef.current.place);
+      cur.current = null;
+    } else if (cash.kind === 'last') {
+      // 마지막 10초: 일은 안 하고 시계만 본다
+      if (awake) now('look', 11_000);
+    } else if (cash.kind === 'pour') {
+      if (awake) later(350, () => now('cheer', 2300));
+      [800, 1300, 1800].forEach((t) => later(t, () => hop(5)));
+    } else {
+      later(COIN_MS, () => hop(7));
+      if (awake && cash.kind === 'note') later(1250, () => now('cheer', 1700));
+      if (awake && cash.kind === 'big') later(900, () => now('dance', 3200));
+    }
+  }, [cash]);
+
   // 위로 버튼: 두 팔을 벌려 안아주기
   const lastReaction = useRef(0);
   useEffect(() => {
@@ -517,6 +580,7 @@ export function Habitat({ custom, mood, name, now, fit = false, today = null, bu
         {custom.laptop && (
           <button type="button" className="habitat-thing" style={{ left: spots.desk - 22, bottom: 58, width: 44, height: 26 }} onClick={() => touch('desk')} aria-label={`${THING_LABEL.desk} 누르기`} />
         )}
+        {pile && <i className="mp-at" style={{ left: spots.bed }} aria-hidden />}
         {pile && <MoneyPile key={`b${pile.run}`} layer="back" x={spots.bed} earned={pile.earned} total={pile.total} seen={pile.seen} />}
         <DeskBack x={spots.desk} throne={house >= LUX.throne} />
 
@@ -531,6 +595,7 @@ export function Habitat({ custom, mood, name, now, fit = false, today = null, bu
         >
           <div
             className="habitat-lift"
+            ref={lift}
             style={{ transform: `translateY(${-liftOf(place)}px) scale(${SCALE[place]})` }}
           >
             <div className={`habitat-flip pose-${pose.pose}`} style={{ transform: `scaleX(${facing})` }}>
@@ -577,7 +642,8 @@ export function Habitat({ custom, mood, name, now, fit = false, today = null, bu
         <Wheel x={spots.wheel} layer="front" spinning={onWheel && pose.action === 'run'} dir={facing} gold={house >= LUX.goldWheel} />
         <Sunbeam x={spots.window} now={now} />
         {!!custom.pals?.length && <Pals ids={custom.pals} W={W} />}
-        {mood === 'oneMore' && <div className="habitat-speech">조금만 더...</div>}
+        {children}
+        {mood === 'oneMore' && !children && <div className="habitat-speech">조금만 더...</div>}
         {overtimeOn && <RotLayer />}
       </div>
       </div>
