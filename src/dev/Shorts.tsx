@@ -1,113 +1,177 @@
 /**
- * 세로 홍보 쇼츠 (개발용, 1080×1920, 16초). ?shorts 로 연다. 찍는 법은 scripts/store/README.md.
- * 한 편에 하나만: 월요일을 태운다 → 7일 뒤 부활 → 마지막 장면이 첫 장면으로 이어져 끝없이 돈다.
- * 글자는 쇼츠·릴스·틱톡 버튼이 덮지 않는 곳(위 220px 아래, 아래 420px 위, 좌우 60px 안쪽)에만 둔다.
+ * 세로 홍보 쇼츠 「월급 미터기」 (개발용, 1080×1920, 약 17초). ?shorts 로 연다. 찍는 법은 scripts/store/README.md.
+ * 홍보 영상은 언제나 중심 기능(월급이 실시간으로 쌓이는 걸 본다)이 주인공이다. 다른 기능은 양념으로만.
+ * 화장실에서 번 돈 → 앱에서 오르는 숫자 → 회의·커피·멍 → 하루 빨리감기 → 퇴근 → 다시 화장실 (끝과 처음이 이어진다)
+ * 글자는 쇼츠·릴스·틱톡 버튼이 덮지 않는 곳(위 220px 아래, 아래 420px 위)에만 둔다.
  */
 import { flushSync } from 'react-dom';
-import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
-import { eo, lerp, seg } from '../components/payday/kit';
+import { useEffect, useState, type ReactNode } from 'react';
+import { clamp, eio, eo, lerp, seg } from '../components/payday/kit';
 import { Actor, at, Clip, last, look, Pop, Rays, shake, Slam } from './Promo';
 import './promo.css';
 import './shorts.css';
 
 const HAM = look('hamster', 'tie');
+const BOSS = look('cat', 'suit', { glasses: true });
+const LINE = '#5b3a2a';
+/** 앱 장면과 같은 시급 (월급 304만 7천 원) */
+const HOUR = 18_137;
 type P = { t: number };
 
-/** 장면 시작 시각 */
-const T = { hook: 0, write: 1.75, fall: 3.2, eye: 4.2, face: 4.8, wow: 5.9, burn: 6.8, gone: 9.45, yay: 10.75, week: 11.75, again: 12.65, title: 13.5, hold: 15.1, stop: 16 } as const;
-/** 찍어 둔 앱 장면을 화면 가득. from: 장면 속 프레임, rate: 빠르기 */
-const Full = ({ name, t, from, rate = 1, style = '' }: { name: string; t: number; from: number; rate?: number; style?: string }) => (
-  <Clip name={name} t={from / 30 + t * rate} style={{ position: 'absolute', inset: 0, width: 1080, height: 1920, transform: style }} />
-);
-const Cap = ({ t, a = 0, y = 250, hot = false, size = 138, children }: { t: number; a?: number; y?: number; hot?: boolean; size?: number; children: ReactNode }) => (
+const T = { hook: 0, app: 2.4, meet: 5.2, coffee: 6.9, blank: 8.2, lapse: 9.5, done: 13.8, again: 16.1, stop: 17 } as const;
+
+const Cap = ({ t, a = 0, y = 250, hot = false, size = 128, children }: { t: number; a?: number; y?: number; hot?: boolean; size?: number; children: ReactNode }) => (
   <Slam t={t} a={a} style={{ left: 0, right: 0, top: y, textAlign: 'center' }}><h1 className={`sh-cap ${hot ? 'hot' : ''}`} style={{ fontSize: size }}>{children}</h1></Slam>
 );
-const Flash = ({ t, d = 0.1, o = 1 }: { t: number; d?: number; o?: number }) => (t < d ? <div style={at({ inset: 0, background: '#fff', opacity: o * (1 - t / d) })} /> : null);
+/** 앱의 「오늘 번 돈」 판과 같은 모양의 미터기. 빠르게 차오른 뒤에는 진짜 속도로 1/100원씩 오른다 */
+function Meter({ t, label, to, a = 0, d = 0.9 }: { t: number; label: string; to: number; a?: number; d?: number }) {
+  const won = to * eo(seg(t, a, a + d)) + Math.max(0, t - a - d) * (HOUR / 3600);
+  const pop = 1 + 0.07 * Math.max(0, 1 - Math.abs(t - a - d) / 0.12);
+  return (
+    <div className="sh-meter" style={{ transform: `scale(${pop})` }}>
+      <i /><i />
+      <small>{label}</small>
+      <b>+₩ {Math.floor(won).toLocaleString('ko-KR')}<em>.{String(Math.floor((won % 1) * 100)).padStart(2, '0')}</em></b>
+      <u>시급 ₩{HOUR.toLocaleString('ko-KR')} 기준</u>
+    </div>
+  );
+}
+const COINS = Array.from({ length: 22 }, (_, i) => ({ x: 40 + ((i * 397) % 940), a: (i * 0.19) % 2.4, r: (i * 73) % 360, s: 62 + ((i * 31) % 40) }));
+const Coins = ({ t, a = 0 }: { t: number; a?: number }) => (
+  <>{COINS.map((c, i) => {
+    const k = (t - a - c.a) / 1.1;
+    return k < 0 || k > 1 ? null : <div key={i} className="pr-coin" style={{ left: c.x, top: -120 + k * k * 2100, width: c.s, height: c.s, transform: `rotate(${c.r}deg) scaleX(${Math.abs(Math.cos(t * 7 + i))})` }}>₩</div>;
+  })}</>
+);
 
-/* 1. 첫 프레임부터 비석과 용. 글자는 처음부터 떠 있다 */
+/** 화장실 칸: 타일, 물탱크, 변기, 휴지 */
+function Toilet({ t, back }: P & { back: boolean }) {
+  return (
+    <svg viewBox="0 0 1080 1920" style={at({ inset: 0, width: 1080, height: 1920 })} stroke={LINE} strokeWidth="9" strokeLinejoin="round" strokeLinecap="round">
+      {back ? (
+        <>
+          <rect x="-20" y="-20" width="1120" height="1960" fill="#cfeee6" stroke="none" />
+          {Array.from({ length: 13 }, (_, i) => <path key={i} d={`M0 ${i * 120 + 20}H1080`} stroke="#b4dfd5" strokeWidth="6" />)}
+          {Array.from({ length: 10 }, (_, i) => <path key={i} d={`M${i * 120} 0V1180`} stroke="#b4dfd5" strokeWidth="6" />)}
+          <rect x="-20" y="1180" width="1120" height="800" fill="#9fcfc4" stroke="none" />
+          <path d="M0 1180H1080" />
+          {/* 물탱크 */}
+          <rect x="270" y="560" width="540" height="430" rx="46" fill="#fff" />
+          <rect x="240" y="520" width="600" height="92" rx="40" fill="#fff" />
+          <rect x="700" y="648" width="74" height="26" rx="13" fill="#d7dde2" />
+          {/* 휴지: 손이 가는 대로 조금씩 풀린다 */}
+          <path d={`M905 760 h96 v${150 + Math.sin(t * 2) * 8} q-24 20 -48 0 t-48 0z`} fill="#fff" />
+          <ellipse cx="953" cy="742" rx="66" ry="62" fill="#fff" />
+          <ellipse cx="953" cy="742" rx="20" ry="19" fill="#e7c9a4" />
+        </>
+      ) : (
+        <>
+          {/* 변기 몸통과 앉는 자리 (캐릭터 발보다 앞) */}
+          <path d="M330 1085 Q350 1245 430 1290 L405 1385 Q540 1420 675 1385 L650 1290 Q730 1245 750 1085Z" fill="#fff" />
+          <path d="M262 1060 Q262 1150 540 1150 Q818 1150 818 1060 Q818 1028 770 1030 Q680 1092 540 1092 Q400 1092 310 1030 Q262 1028 262 1060Z" fill="#fff" />
+        </>
+      )}
+    </svg>
+  );
+}
+function Bathroom({ t }: P) {
+  const z = 1.05 + 0.05 * eio(seg(t, 0, 2.4)); // 흔들려도 가장자리가 비지 않게 조금 크게
+  return (
+    <div style={at({ inset: 0, transformOrigin: '540px 900px', transform: `scale(${z}) ${shake(t, 0.55, 0.3, 20)}` })}>
+      <Toilet t={t} back />
+      <Actor c={HAM} action="phone" x={540} y={1120} w={600} />
+      <Toilet t={t} back={false} />
+    </div>
+  );
+}
+/* 1. 첫 프레임부터 무슨 얘기인지 보인다 */
 function Hook({ t }: P) {
   return (
     <>
-      <Full name="sh2" t={t} from={M.press2} rate={1.25} style={`scale(${1.02 + t * 0.03}) ${t > 0.4 ? `translate(${Math.sin(t * 90) * 5}px, ${Math.cos(t * 83) * 5}px)` : ''}`} />
-      <div style={at({ left: 0, right: 0, top: 250, textAlign: 'center' })}><h1 className="sh-cap" style={{ fontSize: 124 }}>월요일이 너무 싫어서</h1></div>
-      <Cap t={t} a={0.62} y={410} hot size={176}>태워 봤습니다</Cap>
+      <Bathroom t={t} />
+      <Coins t={t} a={0.3} />
+      <div style={at({ left: 0, right: 0, top: 222, textAlign: 'center' })}><h1 className="sh-cap" style={{ fontSize: 128 }}>화장실에서</h1></div>
+      <Cap t={t} a={0.55} y={362} hot size={132}>3,023원 벌었습니다</Cap>
+      <Meter t={t} label="화장실 10분" to={HOUR / 6 + 0.3} d={0.75} />
     </>
   );
 }
-/* 2. 앱에 적는다 */
-function Write({ t }: P) {
-  return <><Full name="sh3" t={t} from={0} rate={0.57} style={`scale(${1 + 0.05 * eo(seg(t, 0, 1.4))})`} /><Cap t={t} a={0.02} y={260}>앱에 적으면</Cap></>;
-}
-function Fall({ t }: P) {
-  return <><Full name="sh3" t={t} from={M.fall + 10} style={shake(t, M.slam, 0.4, 46)} /><Flash t={t} o={0.7} /></>;
-}
-function Eye({ t }: P) {
-  return <Full name="sh3" t={t} from={M.eye + 4} rate={1.3} />;
-}
-function Face({ t }: P) {
-  return <><Full name="sh3" t={t} from={M.face + 2} style={`scale(${1 + t * 0.05}) ${shake(t, 0, 0.4, 30)}`} /><Cap t={t} a={0.08} y={240} hot size={168}>용이 출근함</Cap></>;
-}
-/* 3. 넥타이를 본 햄스터 */
-function Wow({ t }: P) {
-  const fl = 0.5 + 0.3 * Math.sin(t * 31) + 0.2 * Math.sin(t * 47);
-  return (
-    <div style={at({ inset: 0, background: 'linear-gradient(#2b0d12,#7c1f0e)' })}>
-      <Rays t={t} a="#ff6a1f22" y={60} />
-      <div style={at({ inset: 0, transformOrigin: '540px 1000px', transform: `scale(${1 + 0.12 * eo(seg(t, 0, 0.9))}) ${shake(t, 0, 0.35, 24)}` })}><Actor c={HAM} action="shock" x={540} y={1480} w={900} /></div>
-      <div style={at({ inset: 0, mixBlendMode: 'multiply', background: `radial-gradient(circle at 50% 20%, #ffb37a, #d9572a)`, opacity: 0.35 + fl * 0.25 })} />
-      <Cap t={t} a={0.05} y={290}>(넥타이 실화?)</Cap>
-    </div>
-  );
-}
-function Burn({ t }: P) {
+
+/** 앱 화면. 위쪽은 자막 자리로 비우고 아래로 내린다 */
+const DOWN = 330;
+const Phone = ({ name, f, z = 1 }: { name: string; f: number; z?: number }) => (
+  <div style={at({ inset: 0, background: '#fff5e1', overflow: 'hidden' })}>
+    <div style={at({ left: 0, top: DOWN, width: 1080, height: 1920, transformOrigin: '540px 290px', transform: `scale(${z})` })}><Clip name={name} t={f / 30} style={{ width: 1080, height: 1920, display: 'block' }} /></div>
+    <div style={at({ left: 0, right: 0, top: 0, height: DOWN + 126, background: 'linear-gradient(#ffc27a,#fff5e1 80%,#fff5e1 97%,#fff5e100)' })} />
+  </div>
+);
+/* 2. 진짜 앱: 숫자가 1/100초로 오른다 */
+const App = ({ t }: P) => (
+  <>
+    <Phone name="sm1" f={Math.round(t * 30)} z={lerp(1, 1.1, eio(seg(t, 0, 2.6)))} />
+    <Cap t={t} a={0.05} y={225} size={118}>월급이 실시간으로</Cap>
+    <Cap t={t} a={0.6} y={355} hot size={126}>올라가는 게 보임</Cap>
+  </>
+);
+
+/* 3. 회의·커피·멍 */
+function Meeting({ t }: P) {
+  const nod = Math.abs(Math.sin(t * 7.5));
   return (
     <>
-      <Full name="sh1" t={t} from={M.press1 + 4} rate={1.32} style={`scale(${1.02 + t * 0.03}) translate(${Math.sin(t * 90) * 5}px, ${Math.cos(t * 83) * 5}px)`} />
-      {t < 1.15 ? <Cap key="a" t={t} a={0.05} y={260}>꾹 누르면</Cap> : <Cap key="b" t={t} a={1.15} y={240} hot size={200}>활활</Cap>}
+      <div style={at({ inset: 0, background: 'linear-gradient(#e6ecf5,#cfdaea)' })} />
+      <div className="sh-board">안건 : 지난 회의 때<br />못 정한 안건</div>
+      <Actor c={BOSS} action="smug" x={265} y={1110} w={470} />
+      <Actor c={HAM} action="idle" x={770} y={1120} w={520} style={`translateY(${nod * 22}px) rotate(${nod * 5}deg)`} />
+      <div className="sh-table" />
+      <Cap t={t} a={0.03} y={235} size={116}>회의에서 고개만 끄덕임</Cap>
+      <Meter t={t} label="회의 1시간" to={HOUR} a={0.1} d={0.8} />
     </>
   );
 }
-/* 4. 앱 글자: 『월요일』 역사에서 소멸. */
-function Gone({ t }: P) {
-  return <Full name="sh1" t={t} from={M.gone + 36} rate={1} style={`scale(${1 + t * 0.03})`} />;
-}
-function Yay({ t }: P) {
+const Simple = ({ t, bg, ray, action, cap, label, to }: P & { bg: string; ray: string; action: 'sip' | 'doze'; cap: string; label: string; to: number }) => (
+  <>
+    <div style={at({ inset: 0, background: bg })} /><Rays t={t} a={ray} y={45} />
+    <Actor c={HAM} action={action} x={540} y={1130} w={700} />
+    <Cap t={t} a={0.03} y={250} size={150}>{cap}</Cap>
+    <Meter t={t} label={label} to={to} a={0.08} d={0.65} />
+  </>
+);
+const Coffee = ({ t }: P) => <Simple t={t} bg="linear-gradient(#f6e2c8,#e9c49a)" ray="#ffffff44" action="sip" cap="커피 타러 감" label="커피 5분" to={HOUR / 12} />;
+const Blank = ({ t }: P) => <Simple t={t} bg="linear-gradient(#dcd8f2,#bdb6e2)" ray="#ffffff30" action="doze" cap="그냥 멍때림" label="멍 3분" to={HOUR / 20 + 0.2} />;
+
+/* 4. 하루 빨리감기: 지폐가 산더미로 */
+const Lapse = ({ t }: P) => (
+  <>
+    <Phone name="sm2" f={Math.min(129, Math.round(t * 30))} />
+    <Cap t={t} a={0.05} y={225} size={124}>가만히 있어도</Cap>
+    <Cap t={t} a={1.1} y={355} hot size={140}>계속 쌓임</Cap>
+  </>
+);
+function Done({ t }: P) {
+  const tag = 0.8;
   return (
-    <div style={at({ inset: 0, background: 'linear-gradient(#bfe9ff,#fff3d2)' })}>
-      <Rays t={t} a="#ffffff88" y={58} />
-      <Actor c={HAM} action="cheer" x={540} y={1470 - Math.abs(Math.sin(t * 9)) * 90} w={860} />
-      <Cap t={t} a={0.04} y={280} size={170}>월요일 끝!</Cap>
-    </div>
+    <>
+      <Phone name="sm2" f={130 + Math.round(t * 30)} z={1 + 0.04 * eo(seg(t, 0, 0.3))} />
+      <Coins t={t} />
+      {t < tag ? <Cap t={t} y={255} hot size={210}>퇴근!</Cap> : (
+        <Pop t={t} a={tag} from={0.5} style={{ left: 0, right: 0, top: 245, display: 'flex', justifyContent: 'center' }}>
+          <div className="sh-tag"><img alt="" src="/icon-512.png" /><span><b>월급 햄스터</b><small>Google Play에서 검색</small></span></div>
+        </Pop>
+      )}
+    </>
   );
 }
-/* 5. 7일 뒤 */
-function Week({ t }: P) {
-  return (
-    <div style={at({ inset: 0, background: 'linear-gradient(#1a2140,#3a3a62)' })}>
-      <div style={at({ inset: 0, transformOrigin: '540px 1100px', transform: `scale(${1 + 0.1 * t})` })}><Actor c={HAM} action="doze" x={540} y={1470} w={860} /></div>
-      <div style={at({ inset: 0, background: '#1a214088' })} />
-      <Cap t={t} a={0.04} y={330} size={210}>7일 뒤</Cap>
-    </div>
-  );
-}
-/* 6. 금 간 비석이 다시 쿵. 마지막 프레임은 첫 프레임과 같다 */
-const Again = ({ t }: P) => <><Full name="sh2" t={t} from={12} style={shake(t, M.slam2, 0.4, 46)} /><Flash t={t} o={0.7} /></>;
-const Title = ({ t }: P) => <Full name="sh2" t={t} from={M.face2 + 2} style={`scale(${1 + t * 0.03}) ${shake(t, 0, 0.4, 30)}`} />;
-const Hold = ({ t }: P) => <Full name="sh2" t={t} from={M.press2 - Math.round((T.stop - T.hold) * 30)} style={`scale(${lerp(1.05, 1.02, eo(seg(t, 0, T.stop - T.hold)))})`} />;
+/* 5. 첫 장면으로 */
+const Once = ({ t }: P) => (
+  <>
+    <Bathroom t={0} />
+    <Meter t={0} label="화장실 10분" to={HOUR / 6} />
+    <div style={{ opacity: 1 - clamp((t - 0.78) / 0.1) }}><Cap t={t} a={0.08} y={240} size={150}>그럼 한 번 더</Cap></div>
+  </>
+);
 
-/** 찍어 둔 장면의 프레임 번호 (shorts-clips.mjs가 알려 준다) */
-const M = { fall: 26, slam: 0.6, eye: 82, face: 127, press1: 208, gone: 325, slam2: 0.53, face2: 101, press2: 212 };
-
-const SCENES: [number, (p: P) => ReactNode][] = [[T.hook, Hook], [T.write, Write], [T.fall, Fall], [T.eye, Eye], [T.face, Face], [T.wow, Wow], [T.burn, Burn], [T.gone, Gone], [T.yay, Yay], [T.week, Week], [T.again, Again], [T.title, Title], [T.hold, Hold]];
-
-/** 마지막에만 앱 이름. 처음으로 돌아가기 직전에 사라진다 */
-function Tag({ t }: P) {
-  const a = T.title + 0.25;
-  if (t < a) return null;
-  const out = seg(t, T.stop - 0.16, T.stop);
-  const s: CSSProperties = { left: 0, right: 0, top: 770, display: 'flex', justifyContent: 'center', opacity: 1 - out };
-  return <div style={at(s)}><Pop t={t} a={a} from={0.5} style={{ position: 'relative' }}><div className="sh-tag"><img alt="" src="/icon-512.png" /><span><b>월급 햄스터</b><small>Google Play에서 검색</small></span></div></Pop></div>;
-}
+const SCENES: [number, (p: P) => ReactNode][] = [[T.hook, Hook], [T.app, App], [T.meet, Meeting], [T.coffee, Coffee], [T.blank, Blank], [T.lapse, Lapse], [T.done, Done], [T.again, Once]];
 
 export function Shorts() {
   const [t, setT] = useState(0);
@@ -124,19 +188,16 @@ export function Shorts() {
     return () => cancelAnimationFrame(raf);
   }, []);
   const [a, Cur] = last(SCENES, (s) => t >= s[0]);
-  return <div className="pr sh"><div key={a} className="pr-scene"><Cur t={t - a} /></div><Tag t={t} /></div>;
+  return <div className="pr sh"><div key={a} className="pr-scene"><Cur t={t - a} /></div></div>;
 }
 
+const clinks = (from: number, to: number, gap: number) => Array.from({ length: Math.floor((to - from) / gap) }, (_, i) => ({ at: from + i * gap, sfx: 'clink' }));
 /** 효과음 시간표 (배경음악 없음: 올릴 때 유행하는 소리를 작게 깔 수 있게) */
 export const CUES: { at: number; sfx: string; dur?: number }[] = [
-  { at: 0.1, sfx: 'wind', dur: 1.6 }, { at: 0.62, sfx: 'slam' }, { at: 0.64, sfx: 'crash' },
-  { at: T.write + 0.02, sfx: 'pop' }, ...[6, 11, 16].map((f) => ({ at: T.write + f / 30 / 0.57, sfx: 'ptap', dur: 0.08 })), { at: T.fall - 0.06, sfx: 'pop' },
-  { at: T.fall, sfx: 'crash' }, { at: T.fall + M.slam, sfx: 'slam' }, { at: T.fall + M.slam + 0.02, sfx: 'thump' },
-  { at: T.eye, sfx: 'sting' }, { at: T.face, sfx: 'slam' }, { at: T.face + 0.02, sfx: 'crash' },
-  { at: T.wow, sfx: 'pop' }, { at: T.wow + 0.08, sfx: 'ding' },
-  { at: T.burn, sfx: 'wind', dur: 2.6 }, { at: T.burn + 1.15, sfx: 'slam' }, { at: T.burn + 1.2, sfx: 'wind', dur: 1.4 },
-  { at: T.gone, sfx: 'twinkle' }, { at: T.yay, sfx: 'chime' }, { at: T.yay + 0.35, sfx: 'pthud' }, { at: T.yay + 0.7, sfx: 'pthud' },
-  { at: T.week + 0.04, sfx: 'thump' }, { at: T.week + 0.3, sfx: 'tick' }, { at: T.week + 0.6, sfx: 'tick' },
-  { at: T.again, sfx: 'crash' }, { at: T.again + M.slam2, sfx: 'slam' }, { at: T.again + M.slam2 + 0.02, sfx: 'thump' },
-  { at: T.title, sfx: 'sting' }, { at: T.title + 0.25, sfx: 'pop' },
+  ...clinks(0.05, 0.75, 0.08), { at: 0.55, sfx: 'slam' }, { at: 0.8, sfx: 'chime' }, ...clinks(1.1, 2.3, 0.21),
+  { at: T.app, sfx: 'pop' }, { at: T.app + 0.6, sfx: 'thump' }, ...Array.from({ length: 13 }, (_, i) => ({ at: T.app + 0.1 + i * 0.2, sfx: 'tick' })),
+  ...[T.meet, T.coffee, T.blank].flatMap((a) => [{ at: a, sfx: 'pop' }, ...clinks(a + 0.1, a + 0.75, 0.08), { at: a + 0.8, sfx: 'ding' }]),
+  { at: T.lapse, sfx: 'whoosh', dur: 0.5 }, { at: T.lapse + 1.1, sfx: 'thump' }, ...clinks(T.lapse + 0.2, T.done, 0.07),
+  { at: T.done, sfx: 'slam' }, { at: T.done + 0.05, sfx: 'chime' }, { at: T.done + 0.8, sfx: 'twinkle' },
+  { at: T.again, sfx: 'rustle', dur: 0.3 }, { at: T.again + 0.08, sfx: 'pop' },
 ];

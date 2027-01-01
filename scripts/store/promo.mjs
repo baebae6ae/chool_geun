@@ -2,7 +2,7 @@
 import { chromium, open, step, S } from './promo-rec.mjs'; import fs from 'fs';
 const [mode, arg] = process.argv.slice(2); const FPS = 30;
 // SHORTS=1 이면 세로 쇼츠(src/dev/Shorts.tsx)를 찍는다
-const V = process.env.SHORTS ? { q: '?shorts=hold', w: 1080, h: 1920, end: 16, cues: '/src/dev/Shorts.tsx', out: 'shorts' } : { q: '?promo=hold', w: 1920, h: 1080, end: 32.2, cues: '/src/dev/Promo.tsx', out: 'promo' };
+const V = process.env.SHORTS ? { q: '?shorts=hold', w: 1080, h: 1920, end: 17, cues: '/src/dev/Shorts.tsx', out: 'shorts' } : { q: '?promo=hold', w: 1920, h: 1080, end: 32.2, cues: '/src/dev/Promo.tsx', out: 'promo' };
 const END = V.end;
 const before = async (p) => {
   await p.route(/\/pclip\//, (r) => { const f = `${S}/clip/${r.request().url().split('/pclip/')[1]}`; return fs.existsSync(f) ? r.fulfill({ path: f, contentType: 'image/jpeg' }) : (console.log('없음', f), r.fulfill({ status: 404 })); });

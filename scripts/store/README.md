@@ -21,9 +21,11 @@
 
 ## 세로 쇼츠 (`store/shorts/`)
 
+홍보 영상은 언제나 중심 기능(월급이 실시간으로 쌓이는 걸 본다)이 주인공이다. 드래곤·썰 같은 재미 기능은 양념으로만 쓴다.
+
 장면 구성은 `src/dev/Shorts.tsx` (`?shorts`). 마지막 프레임이 첫 프레임으로 이어진다. 홍보 영상 1번까지 해 둔 뒤:
 
-1. `node scripts/store/shorts-clips.mjs` — 앱의 드래곤 장면을 세로로 찍기 (찍는 동안 소스를 고치면 화면이 깨진다)
+1. `node scripts/store/shorts-clips.mjs` — 앱의 홈 화면을 세로로 찍기 (찍는 동안 소스를 고치면 화면이 깨진다)
 2. `SHORTS=1 node scripts/store/promo.mjs still 0,5,10` — 확인
 3. `SHORTS=1 node scripts/store/promo.mjs frames && SHORTS=1 node scripts/store/promo.mjs audio`
 4. 홍보 영상 5번과 같은 ffmpeg 명령에서 `frames` → `shorts-frames`, `promo.wav` → `shorts.wav`
