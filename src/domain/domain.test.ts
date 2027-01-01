@@ -143,9 +143,10 @@ describe('engine', () => {
     s = r.state;
     expect(r.finalized).toContain(DAY);
     expect(s.days[DAY].completed).toBe(true);
-    // 앱을 열지 않은 23일은 기록이 없다
-    expect(s.days['2026-09-23']).toBeUndefined();
-    expect(s.days['2026-09-28'].workItemIndex).toBe(1);
+    // 앱을 열지 않은 23일(출근일)도 채운다. 24~27일은 추석 연휴와 주말
+    expect(s.days['2026-09-23']).toMatchObject({ auto: true, completed: true, workItemIndex: 1 });
+    expect(s.days['2026-09-24']).toBeUndefined();
+    expect(s.days['2026-09-28'].workItemIndex).toBe(2);
   });
 
   it('공휴일(추석)엔 근무일이 아니고, 이미 만들어진 오늘 기록도 치운다', () => {

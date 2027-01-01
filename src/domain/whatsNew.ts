@@ -13,6 +13,12 @@ export interface NewsItem {
 
 export const NEWS: { version: number; items: NewsItem[] }[] = [
   {
+    version: 14,
+    items: [
+      { icon: '📒', text: '앱을 깜빡한 출근일도 번 돈과 작업물이 기록돼요. 월급은 앱을 안 켜도 들어오니까요. 이벤트는 앱을 켠 날에만 만나요' },
+    ],
+  },
+  {
     version: 13,
     items: [
       { icon: '🐹', text: '돈이 찰수록 번 돈 카드의 볼이 빵빵해져요. 꽉 차면 방에 동전을 툭 뱉고, 열 닢이 모이면 지폐가 돼요' },

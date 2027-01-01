@@ -1,6 +1,6 @@
 /**
  * 안드로이드 홈 화면 위젯에 넘길 "앞으로의 상태 목록".
- * 위젯은 스스로 계산하지 않고, 앱이 앞으로 2주 치 상태가 바뀌는 시각과 그때 보여줄 내용을 미리 넘겨 둔다.
+ * 위젯은 스스로 계산하지 않고, 앱이 앞으로 60일 치 상태가 바뀌는 시각과 그때 보여줄 내용을 미리 넘겨 둔다.
  * 위젯은 지금 시각에 해당하는 항목을 골라 그리기만 한다 (누르면 항상 앱이 열린다).
  */
 import { addDays, atTime, dateKey, pad } from './date';
@@ -11,8 +11,8 @@ import { restDailyPay, restEarnedAt } from './rest';
 import { dayBounds, earnedAt, hourlyWage, isWorkday } from './schedule';
 import type { AppState, Schedule, Settings } from './types';
 
-export type WidgetPose = 'sleep' | 'yawn' | 'type' | 'nibble' | 'typeFast' | 'doom' | 'meal' | 'game' | 'phone' | 'snack';
-export const WIDGET_POSES: WidgetPose[] = ['sleep', 'yawn', 'type', 'nibble', 'typeFast', 'doom', 'meal', 'game', 'phone', 'snack'];
+export type WidgetPose = 'sleep' | 'sleepNight' | 'yawn' | 'type' | 'nibble' | 'typeFast' | 'doom' | 'meal' | 'game' | 'phone' | 'snack';
+export const WIDGET_POSES: WidgetPose[] = ['sleep', 'sleepNight', 'yawn', 'type', 'nibble', 'typeFast', 'doom', 'meal', 'game', 'phone', 'snack'];
 
 export type WidgetTheme = 'morning' | 'day' | 'night' | 'off' | 'rot1' | 'rot2' | 'rot3' | 'rot4';
 
@@ -29,8 +29,8 @@ export interface WidgetEntry {
   big?: string;
   /** 맨 아래 한 줄 ("도토리 · 열일 중") */
   status: string;
-  /** 오른쪽 칸. money가 있으면 위젯이 그리는 순간의 금액을 계산해 value 대신 쓴다 */
-  side: {
+  /** 번 돈 칸. 넓은 위젯은 오른쪽에, 작은 위젯은 돈일 때만 맨 아래에 보여 준다. money가 있으면 위젯이 그리는 순간의 금액을 계산해 value 대신 쓴다 */
+  side?: {
     label: string;
     value?: string;
     note?: string;
@@ -128,7 +128,7 @@ function workdayEntries(key: string, schedule: Schedule, hourly: number, name: s
 const EVENING: [string, WidgetPose, string][] = [
   ['00:00', 'meal', '저녁 먹는 중'],
   ['20:00', 'phone', '드라마 정주행 중'],
-  ['23:00', 'sleep', '퇴근하고 꿀잠 중'],
+  ['23:00', 'sleepNight', '퇴근하고 꿀잠 중'],
 ];
 
 /** 쉬는 날 하루 (앱 속 햄스터와 같은 순서) */
@@ -204,8 +204,11 @@ function overtimeEntries(state: AppState & { settings: Settings }, name: string)
     });
 }
 
+/** 앱을 안 열어도 위젯이 혼자 움직이는 기간 */
+export const WIDGET_DAYS = 60;
+
 /** 오늘부터 days일 동안 위젯이 보여줄 상태 목록 (시각 순) */
-export function buildWidgetTimeline(state: AppState, now: number, days = 14): WidgetEntry[] {
+export function buildWidgetTimeline(state: AppState, now: number, days = WIDGET_DAYS): WidgetEntry[] {
   const settings = state.settings;
   if (!settings) return [];
   const s = { ...state, settings };
@@ -223,6 +226,8 @@ export function buildWidgetTimeline(state: AppState, now: number, days = 14): Wi
     const hourly = day?.hourly ?? hourlyWage(settings);
     out.push(...workdayEntries(key, schedule, hourly, name, settings.payday));
   }
+  // 여기까지도 앱을 안 열었으면 옛날 화면에 멈춰 있지 않고 열어 달라고 한다
+  out.push({ at: atTime(addDays(today, days), '00:00'), theme: 'day', img: 'yawn', label: '오랜만이에요', big: '눌러 주세요', status: `${name} · 기다리는 중` });
   const ot = overtimeEntries(s, name);
   if (ot.length) {
     const from = ot[0].at;

@@ -105,6 +105,9 @@ export interface ReconcileResult {
   createdToday: boolean;
 }
 
+/** 이보다 오래 비었으면 채우지 않는다 (기기 시계가 잘못 맞춰졌을 때 가짜 기록이 쏟아지는 것을 막는다) */
+const FILL_MAX_DAYS = 366;
+
 export function reconcile(state: AppState, now: number): ReconcileResult {
   const result: ReconcileResult = { state, changed: false, newGacha: [], finalized: [], createdToday: false };
   const settings = state.settings;
@@ -157,6 +160,17 @@ export function reconcile(state: AppState, now: number): ReconcileResult {
 
   // 지난 날을 먼저 정리해야 오늘의 작업물 배정(완성 개수 기준)이 정확하다
   for (const key of Object.keys(days).sort()) process(key);
+  // 앱을 안 연 출근일도 번 돈과 작업물은 남긴다. 이벤트는 앱을 연 날에만
+  if (state.seenOn !== today) {
+    if (state.seenOn && state.seenOn >= addDays(today, -FILL_MAX_DAYS)) {
+      for (let key = addDays(state.seenOn, 1); key < today; key = addDays(key, 1)) {
+        if (days[key] || !isWorkday(key, settings)) continue;
+        days[key] = { ...createDay({ ...state, days }, settings, key, atTime(key, settings.workStart)), gacha: [], auto: true };
+        process(key);
+      }
+    }
+    changed = true;
+  }
   if (isWorkday(today, settings) && !days[today]) {
     days[today] = createDay({ ...state, days }, settings, today, now);
     result.createdToday = true;
@@ -202,7 +216,7 @@ export function reconcile(state: AppState, now: number): ReconcileResult {
   }
 
   if (!changed) return result;
-  return { ...result, changed, state: { ...state, days, collection, ...(holidays ? { holidays } : {}) } };
+  return { ...result, changed, state: { ...state, seenOn: today, days, collection, ...(holidays ? { holidays } : {}) } };
 }
 
 /** 사용자가 직접 퇴근하기 버튼을 누름 */

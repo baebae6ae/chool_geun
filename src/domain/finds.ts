@@ -57,7 +57,7 @@ function migrate(state: AppState): Finds {
 export function settleFinds(state: AppState, now: number): AppState {
   if (!state.settings) return state;
   const before = state.finds ?? migrate(state);
-  const days = Object.values(state.days).filter((d) => d.clockedOut && d.date > before.last).map((d) => d.date).sort();
+  const days = Object.values(state.days).filter((d) => d.clockedOut && !d.auto && d.date > before.last).map((d) => d.date).sort();
   if (!days.length) return state.finds ? state : { ...state, finds: before };
   let { dry } = before;
   const got = { ...before.got };

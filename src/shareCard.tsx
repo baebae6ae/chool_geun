@@ -159,9 +159,11 @@ function hamsterSvg(custom: Customization, pose: Pose, size: number, tired = fal
 }
 
 /** 캐릭터 한 자세를 그림 한 장으로 (공유 카드·위젯용). pad: 틀 밖으로 나온 꼬리·모자가 잘리지 않게 두르는 여백 */
-export async function hamsterImage(custom: Customization, pose: Pose, size: number, tired = false, pad = 0): Promise<HTMLImageElement> {
+export async function hamsterImage(custom: Customization, pose: Pose, size: number, tired = false, pad = 0, zzz?: string): Promise<HTMLImageElement> {
   await warmLook(lookOf(custom.species ?? 'hamster', custom.color));
-  return loadImage('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(await inlineFur(hamsterSvg(custom, pose, size, tired, pad))));
+  let svg = hamsterSvg(custom, pose, size, tired, pad);
+  if (zzz) svg = svg.replace(/(class="hs-zzz" fill=")[^"]*/, `$1${zzz}`);
+  return loadImage('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(await inlineFur(svg)));
 }
 
 export function loadImage(src: string): Promise<HTMLImageElement> {
@@ -510,8 +512,8 @@ export async function shareCardImage(blob: Blob, name: string): Promise<boolean>
 }
 
 /** 위젯용: 캐릭터 한 자세를 투명 배경 PNG(base64, 접두어 없음)로 그린다 */
-export async function posePng(custom: Customization, pose: Pose, size: number, tired = false): Promise<string> {
-  const img = await hamsterImage(custom, pose, size, tired);
+export async function posePng(custom: Customization, pose: Pose, size: number, tired = false, zzz?: string): Promise<string> {
+  const img = await hamsterImage(custom, pose, size, tired, 0, zzz);
   const canvas = document.createElement('canvas');
   canvas.width = img.width;
   canvas.height = img.height;
