@@ -1,7 +1,7 @@
 // 오프라인 지원용 서비스워커.
 //  - 설치할 때 앱 껍데기(페이지 + 빌드 파일)를 미리 받아 둔다 → 설치 직후 오프라인이어도 열린다
 //  - 해시가 붙은 빌드 파일(assets/)과 버전 폴더에 든 털 이미지(fur/)는 캐시 우선, 페이지·아이콘·manifest는 네트워크 우선(업데이트가 바로 반영)
-const CACHE = 'hamster-worklog-v3';
+const CACHE = 'hamster-worklog-v4';
 
 /** 쿼리(?t= 등)를 뗀 주소로 통일해서 저장/조회한다 */
 const keyOf = (url) => {

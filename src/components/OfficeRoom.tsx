@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { seasonDef } from '../domain/workItems';
+import { Art } from './Art';
 import { ItemIcon } from './ItemIcon';
 import { hasItemIcon } from './itemIcons';
 
@@ -24,10 +25,9 @@ export function OfficeRoom({ done, highlight, season = 1, onPick, children }: Pr
   const hasWall = !first || done.has(0);
   return (
     <div className={`office ${hasWall ? 'office-walled' : 'office-empty'} office-theme-${def.theme}`}>
-      {hasWall && <div className="office-floor" />}
       {first && done.has(1) && (
         <button type="button" className={`office-desk ${highlight === 1 ? 'pop' : ''}`} aria-label="책상" disabled={!onPick} onClick={() => onPick?.(1)}>
-          <span className="office-desk-top" />
+          <svg viewBox="-2 48 100 54" aria-hidden><Art id="table" /></svg>
         </button>
       )}
       {def.items.map((item, i) => {

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { DeskBack, DeskFront, Floor, Window } from '../components/habitat/props';
 import { HamsterSprite, type FrontAction } from '../components/hamster/HamsterSprite';
 import { PalImg } from '../components/PalImg';
+import { artUrl } from '../components/Art';
 import { TabIcon } from '../components/TabIcon';
 import {
   BACKGROUNDS, COLORS, DECOS, GLASSES_UNLOCK, HANDS, HATS, OUTFITS, SPECIES,
@@ -110,6 +111,7 @@ export function Customize({ state, onChange }: { state: AppState; onChange: (c: 
 
       <div className="cz-top">
         <div className="habitat cz-stage" data-bg={c.bg ?? 'default'}>
+          <img className="wall-light" src={artUrl('wall-light')} alt="" aria-hidden />
           <Window x={62} now={clockNow()} />
           <Floor />
           <div className="cz-me">

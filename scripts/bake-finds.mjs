@@ -1,8 +1,10 @@
 /**
  * 작은 친구들·통째로 쓰는 옷 그림 굽기: `npm run finds [이름 일부]` (예: npm run finds pal/pay)
- * ?finds&bake 화면의 그림을 투명 배경으로 찍어 public/fur/ 아래 webp로 저장한다. 앱 빌드에는 필요 없다.
+ * ?finds&bake 화면의 그림을 투명 배경으로 크게 찍고, scripts/paint/pals.py가 방과 같은 빛을 입혀 public/fur/ 아래 webp로 저장한다. 앱 빌드에는 필요 없다.
  */
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { createRequire } from 'node:module';
 import { createServer } from 'vite';
 
@@ -19,28 +21,19 @@ await page.addStyleTag({ content: 'html, body, body::before, body::after, #root 
 await page.waitForSelector('[data-bake="wear/toupee"] image');
 await page.evaluate(() => Promise.all([document.fonts.load('20px Jua', '최종넵사직서'), document.fonts.ready]));
 await page.waitForTimeout(500);
-let n = 0, bytes = 0;
+const raw = mkdtempSync(`${tmpdir()}/finds-`);
+let n = 0;
+const width = {};
 for (const el of await page.$$('[data-bake]')) {
   const [name, w] = await el.evaluate((e) => [e.dataset.bake, +e.dataset.w]);
   if (!name.includes(want)) continue;
-  const png = (await el.screenshot({ omitBackground: true })).toString('base64');
-  const data = await page.evaluate(async ([b64, W]) => {
-    const im = new Image();
-    im.src = `data:image/png;base64,${b64}`;
-    await im.decode();
-    const c = document.createElement('canvas');
-    c.width = W;
-    c.height = Math.round((im.height / im.width) * W);
-    const g = c.getContext('2d');
-    g.imageSmoothingQuality = 'high';
-    g.drawImage(im, 0, 0, c.width, c.height);
-    return c.toDataURL('image/webp', 0.88).split(',')[1];
-  }, [png, w]);
-  const buf = Buffer.from(data, 'base64');
-  writeFileSync(`public/fur/${name}.webp`, buf);
+  const file = name.replace('/', '__');
+  await el.screenshot({ omitBackground: true, path: `${raw}/${file}.png` });
+  width[file] = w;
   n++;
-  bytes += buf.length;
 }
 await browser.close();
 await server.close();
-console.log(`${n}개, ${Math.round(bytes / 1024)}KB → public/fur/{pal,wear}`);
+writeFileSync(`${raw}/width.json`, JSON.stringify(width));
+console.log(`${n}개`);
+execFileSync('python3', ['scripts/paint/pals.py', raw, 'public/fur'], { stdio: 'inherit' });

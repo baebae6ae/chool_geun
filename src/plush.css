@@ -266,9 +266,6 @@ textarea:focus { outline: 0; border-color: var(--accent); }
   border-radius: 28px;
   box-shadow: inset 0 0 0 1.5px rgba(107, 63, 49, 0.1), var(--shadow);
 }
-.office-walled::after { display: none; }
-.office-floor,
-.office-desk { filter: none; }
 .office-obj { filter: drop-shadow(0 3px 2px rgba(107, 63, 49, 0.18)); }
 .office-obj.drawn { filter: drop-shadow(0 3px 2px rgba(107, 63, 49, 0.18)); }
 

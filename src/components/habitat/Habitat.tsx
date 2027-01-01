@@ -10,7 +10,8 @@ import { THING_ACTION, THING_LABEL, type Thing } from '../../domain/play';
 import type { RareId } from '../../domain/rare';
 import { Pals } from './Pals';
 import { RotLayer, rotLevel } from './RotLayer';
-import { Bowl, DeskBack, DeskFront, Floor, Nest, SeasonDecor, TodayItem, WallClock, Wheel, Window, type Trophy } from './props';
+import { artUrl } from '../Art';
+import { Bowl, DeskBack, DeskFront, Floor, Nest, SeasonDecor, Sunbeam, TodayItem, WallClock, Wheel, Window, type Trophy } from './props';
 import type { SeasonId } from '../../domain/seasons';
 import type { Vibe } from '../../domain/weekVibe';
 import { HouseDecor, HouseWall, LUX } from './House';
@@ -486,6 +487,7 @@ export function Habitat({ custom, mood, name, now, fit = false, today = null, bu
         }}
       >
         <HouseWall level={house} />
+        <img className="wall-light" src={artUrl('wall-light')} alt="" aria-hidden />
         {season && <SeasonDecor id={season} W={W} />}
         {vibe && <div className={`vibe-tint vibe-tint-${vibe}`} aria-hidden />}
         {vibe === 'friday' && (
@@ -576,6 +578,7 @@ export function Habitat({ custom, mood, name, now, fit = false, today = null, bu
         {pile && <MoneyPile key={`f${pile.run}`} layer="front" x={spots.bed} earned={pile.earned} total={pile.total} seen={pile.seen} onTouch={onPile} />}
         <DeskFront x={spots.desk} custom={custom} mugTaken={place === 'desk' && pose.action === 'sip'} />
         <Wheel x={spots.wheel} layer="front" spinning={onWheel && pose.action === 'run'} dir={facing} gold={house >= LUX.goldWheel} />
+        <Sunbeam x={spots.window} now={now} />
         {!!custom.pals?.length && <Pals ids={custom.pals} W={W} />}
         {mood === 'oneMore' && <div className="habitat-speech">조금만 더...</div>}
         {overtimeOn && <RotLayer />}

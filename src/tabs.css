@@ -26,7 +26,6 @@
 .office-obj, .office-desk { padding: 0; border: 0; background: none; color: inherit; font-family: inherit; }
 .office-obj:disabled, .office-desk:disabled { color: inherit; opacity: 1; }
 .office-screen .office { overflow: visible; }
-.office-screen .office-floor { border-radius: 0 0 24px 18px / 0 0 18px 24px; }
 .office-me { position: absolute; bottom: 2%; width: 23%; aspect-ratio: 1; margin-left: -11.5%; z-index: 3; pointer-events: none; transition: left linear; }
 .office-say, .cz-say {
   position: absolute;

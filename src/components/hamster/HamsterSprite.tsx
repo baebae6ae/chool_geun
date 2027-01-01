@@ -1,5 +1,5 @@
 /**
- * 캐릭터 그림. 털이 난 부위(몸·팔·귀·꼬리)는 미리 구운 이미지(looks.ts), 얼굴·손발·옷은 SVG로 그 위에 얹는다.
+ * 캐릭터 그림. 털이 난 부위(몸·팔·귀·꼬리)는 미리 구운 이미지(looks.ts), 얼굴·손발·옷은 칠해 둔 그림(Art)을 그 위에 얹는다.
  * - 몸과 얼굴 틀은 다섯 종이 모두 같다. 자세가 바뀌어도 몸 크기와 얼굴 자리는 그대로다.
  * - 팔은 손이 갈 자리만 정하면 어깨 쪽에서 뻗어 나온다. 팔 뿌리는 몸 털에 스며들어 잘린 선이 없다.
  * - 정면 viewBox 0 0 120 120 (바닥 y≈107), 옆·자는 자세 0 0 140 100 (바닥 y≈92)
@@ -7,8 +7,9 @@
 import { createContext, useContext, useEffect, useId, type CSSProperties, type ReactNode } from 'react';
 import type { Customization, Species } from '../../domain/types';
 import { ellipsePath, HOLE, SHELL, shellUrl, VIEW_BOX, type View } from './costume';
-import { FrontOutfit, HandItem, Hat, HeldProp, INK, CiderCan, PhoneScreen, Seed, SideOutfit, SLEEVE } from './gear';
-import { ARM, boxOf, EAR_PATH, EYE, EYE_DX, EYE_DY, earOf, FY, LINE, LOAF, lookOf, MOCHI, MOCHI_S, partUrl, SFY, warmLook, type EarKind, type Look, type PartId } from './looks';
+import { Art } from '../Art';
+import { HandItem, Hat, HeldProp, INK, CiderCan, PhoneScreen, Seed } from './gear';
+import { ARM, boxOf, EAR_PATH, EYE_DX, EYE_DY, earOf, FY, LOAF, lookOf, MOCHI, MOCHI_S, partUrl, SFY, warmLook, type EarKind, type Look, type PartId } from './looks';
 import './hamster.css';
 
 export type FrontAction =
@@ -133,20 +134,7 @@ const MOUTHS: Partial<Record<FrontAction, MouthKind>> = {
 };
 
 /** 반짝이는 눈 하나 (샴고양이는 파란 눈) */
-export function Eye({ sp, x, y }: { sp: Species; x: number; y: number }) {
-  const [rx, ry] = EYE;
-  const cat = sp === 'cat';
-  return (
-    <g>
-      <ellipse cx={x} cy={y} rx={rx + (cat ? 0.7 : 0)} ry={ry + (cat ? 0.5 : 0)} fill={EYE_INK} />
-      {cat && <ellipse cx={x} cy={y + 0.3} rx={rx - 0.3} ry={ry - 0.4} fill={BLUE_EYE} />}
-      {cat && <ellipse cx={x} cy={y} rx={rx * 0.52} ry={ry * 0.66} fill="#2a2233" />}
-      {!cat && <ellipse cx={x} cy={y + ry * 0.5} rx={rx * 0.6} ry={ry * 0.32} fill="#a56a4c" opacity=".65" />}
-      <circle cx={x - rx * 0.32} cy={y - ry * 0.4} r={rx * 0.38} fill="#fff" />
-      <circle cx={x + rx * 0.4} cy={y + ry * 0.36} r={rx * 0.17} fill="#fff" opacity=".9" />
-    </g>
-  );
-}
+export const Eye = ({ sp, x, y }: { sp: Species; x: number; y: number }) => <Art id={sp === 'cat' ? 'eye-cat' : 'eye'} x={x} y={y} />;
 
 /** 감은 눈: 웃는 ⌒ / 편안한 ⌣ / 졸린 ― */
 const lid = (x: number, y: number, kind: EyeKind) => (kind === 'happy' ? `M${x - 5} ${y + 2} q5 -7.2 10 0` : kind === 'sleepy' ? `M${x - 5} ${y + 1} h10` : `M${x - 5} ${y - 1} q5 5 10 0`);
@@ -256,11 +244,10 @@ export function Eyes({ sp, kind, cx, y }: { sp: Species; kind: EyeKind; cx: numb
 
 /** 코 (오목눈이는 작은 부리) — (0,0)이 코 가운데 */
 export function Nose({ sp, side = false }: { sp: Species; side?: boolean }) {
-  if (sp === 'bird')
-    return <path className="hs-nose" d={side ? 'M-1 -2.6 q5.4 .2 7 2.6 q-2.6 2 -7 2z' : 'M-3.2 -1.2 q3.2 -2 6.4 0 q-.8 3.4 -3.2 4.6 q-2.4 -1.2 -3.2 -4.6z'} fill="#f3a94a" stroke="#b87a34" strokeWidth=".8" />;
+  if (sp === 'bird') return <Art className="hs-nose" id={side ? 'beak-side' : 'beak'} />;
   return (
     <g transform={`scale(${sp === 'hamster' ? 1 : 0.86})`}>
-      <path className="hs-nose" d="M-2.6 -1.2 q2.6 -1.5 5.2 0 q.7 .7 -.1 1.6 l-1.5 1.4 q-1 .8 -2 0 l-1.5 -1.4 q-.8 -.9 -.1 -1.6z" fill={sp === 'cat' ? '#c9777a' : '#f58b94'} />
+      <Art className="hs-nose" id={sp === 'cat' ? 'nose-cat' : 'nose'} />
     </g>
   );
 }
@@ -332,23 +319,24 @@ export function Mouth({ sp, kind }: { sp: Species; kind: MouthKind }) {
 
 /* ============================ 손발 ============================ */
 
+/** 발·손: 색 위에 그늘·빛·외곽선 그림을 얹어서 어떤 털 색에도 맞는다 */
 export function Foot({ v, x, y, s = 1 }: { v: Look; x: number; y: number; s?: number }) {
   const k = 0.78 * s * (v.sp === 'rabbit' || v.sp === 'lop' ? 1.12 : 1);
+  const bird = v.sp === 'bird';
   return (
-    <g transform={`translate(${x} ${y}) scale(${k})`} stroke={v.ink} strokeWidth={(LINE * 1.15) / k}>
-      {v.sp === 'bird' ? (
-        <path d="M-7 -3 C-9.5 1 -8 3.6 -5 2.6 C-4 4.6 -1.6 4.8 0 3 C1.6 4.8 4 4.6 5 2.6 C8 3.6 9.5 1 7 -3 C4 -6 -4 -6 -7 -3Z" fill={v.foot} />
-      ) : (
-        <>
-          <ellipse cx="0" cy="-1" rx="9.5" ry="5.2" fill={v.foot} />
-          <path d="M-3 1.4 v2 M3 1.4 v2" fill="none" />
-        </>
-      )}
+    <g transform={`translate(${x} ${y}) scale(${k})`}>
+      {bird ? <path d="M-7 -3 C-9.5 1 -8 3.6 -5 2.6 C-4 4.6 -1.6 4.8 0 3 C1.6 4.8 4 4.6 5 2.6 C8 3.6 9.5 1 7 -3 C4 -6 -4 -6 -7 -3Z" fill={v.foot} /> : <ellipse cx="0" cy="-1" rx="9.8" ry="5.5" fill={v.foot} />}
+      <Art id={bird ? 'foot-bird' : 'foot'} />
     </g>
   );
 }
 
-const Hand = ({ v, r = 1 }: { v: Look; r?: number }) => <ellipse rx={3.95 * r} ry={3.55 * r} fill={v.paw} stroke={v.ink} strokeWidth={LINE * 1.15} />;
+const Hand = ({ v, r = 1 }: { v: Look; r?: number }) => (
+  <g transform={r === 1 ? undefined : `scale(${r})`}>
+    <ellipse rx="4.1" ry="3.7" fill={v.paw} />
+    <Art id="hand" />
+  </g>
+);
 
 /** 어깨에서 손끝까지 길이 */
 const REACH = 19 * ARM;
@@ -379,6 +367,11 @@ function Limb({ v, to, from, s = 1, cls, over = false, children }: LimbProps) {
   );
   return (
     <Swing cls={cls} x={root[0]} y={root[1]}>
+      {!over && (
+        <g transform={`translate(${root[0] + 0.4} ${root[1] + 0.9}) rotate(${(a * 180) / Math.PI - 90}) scale(${ARM * s})`}>
+          <Art id="arm-sh" />
+        </g>
+      )}
       {!over && hand}
       <g transform={`translate(${root[0]} ${root[1]}) rotate(${(a * 180) / Math.PI - 90}) scale(${ARM * s})`}>
         <Fur v={v} part="arm" />
@@ -393,21 +386,7 @@ function Limb({ v, to, from, s = 1, cls, over = false, children }: LimbProps) {
 /** 소매 있는 옷을 입었을 때 팔에 입히는 소매 */
 const OutfitCtx = createContext<Customization['outfit']>('none');
 function Sleeve({ capped }: { capped: boolean }) {
-  const c = SLEEVE[useContext(OutfitCtx)];
-  return c ? (
-    // 내린 팔은 어깨 쪽 선 없이 몸통 옷에 이어지고, 번쩍 든 팔은 둥근 어깨로 마무리한다
-    <g stroke={INK} strokeWidth="1.9">
-      {capped ? (
-        <path d="M-8 1 C-9 -8.5 9 -8.5 8 1 L9.4 14 Q0 17.6 -9.4 14Z" fill={c.fill} />
-      ) : (
-        <>
-          <path d="M-7.4 -3 L-9.4 14 Q0 17.6 9.4 14 L7.4 -3 Q0 -9 -7.4 -3Z" fill={c.fill} stroke="none" />
-          <path d="M-7.6 0 L-9.4 14 Q0 17.6 9.4 14 L7.6 0" fill="none" />
-        </>
-      )}
-      <path d="M-9 11 Q0 14.6 9 11 L9.6 14.4 Q0 18 -9.6 14.4Z" fill={c.cuff} strokeWidth="1.5" />
-    </g>
-  ) : null;
+  return <Art id={`sleeve-${useContext(OutfitCtx)}${capped ? '-cap' : ''}`} />;
 }
 
 /** 가만히 있을 때 두 손 자리 */
@@ -442,13 +421,7 @@ function Finger({ v, at, dir }: { v: Look; at: Pt; dir: 'up' | 'right' }) {
 }
 
 /** 두 손으로 드는 커피잔 */
-const Cup = ({ v }: { v: Look }) => (
-  <g transform="translate(60 94)" stroke={v.ink} strokeWidth="1.4">
-    <path d="M8 -4 q5 0 5 3.6 q0 3.6 -5 3.6" fill="none" />
-    <path d="M-8 -7 h16 l-1.2 12 q-.3 2 -2.3 2 h-9 q-2 0 -2.3 -2z" fill="#a8d5f2" />
-    <ellipse cy="-7" rx="8" ry="2" fill="#9a6a4c" />
-  </g>
-);
+const Cup = () => <Art id="cup" x={60} y={94} />;
 
 function FrontHands({ v, action, still }: { v: Look; action: FrontAction; still: boolean }) {
   const two = (p: Pt, cls: [string, string] | [] = [], over = false) => (
@@ -478,7 +451,7 @@ function FrontHands({ v, action, still }: { v: Look; action: FrontAction; still:
     case 'sip':
       return (
         <g className="hs-sip">
-          <Cup v={v} />
+          <Cup />
           {two([69, 95])}
         </g>
       );
@@ -610,8 +583,7 @@ function FrontHands({ v, action, still }: { v: Look; action: FrontAction; still:
       return (
         <g className="hs-heart-hold">
           <g transform={PROP}>
-            <path d="M60 101 C46 91 48 79 55 79 C58 79 60 81 60 83.5 C60 81 62 79 65 79 C72 79 74 91 60 101Z" fill="#ff8fa8" stroke={v.ink} strokeWidth="1.5" />
-            <path d="M54 84 q-1.6 2 -.4 4" stroke="#fff" strokeWidth="1.4" fill="none" />
+            <Art id="heart-big" x={60} y={89} />
           </g>
           {two(inProp(71.5, 92))}
         </g>
@@ -655,9 +627,9 @@ function BirdWings({ v, action, still }: { v: Look; action: FrontAction; still: 
   return (
     <>
       {(action === 'nibble' || action === 'stuff') && !still && <Seed x={60} y={90} />}
-      {action === 'sip' && <g className="hs-sip"><Cup v={v} /></g>}
+      {action === 'sip' && <g className="hs-sip"><Cup /></g>}
       {action === 'heart' && (
-        <path className="hs-heart-hold" d="M60 103 C46 93 48 81 55 81 C58 81 60 83 60 85.5 C60 83 62 81 65 81 C72 81 74 93 60 103Z" fill="#ff8fa8" stroke={v.ink} strokeWidth="1.5" />
+        <g className="hs-heart-hold"><Art id="heart-big" x={60} y={91} /></g>
       )}
       {mode === 'up' ? pair(118, 68, true) : mode === 'open' ? pair(82) : mode === 'ear' ? pair(164, 66) : mode === 'front' ? pair(-26) : mode === 'one' ? (
         <>
@@ -675,11 +647,7 @@ function SlamDesk({ v }: { v: Look }) {
   const ray = (x: number, d: number) => `M${x + 12 * d} ${y - 8} l${7 * d} -4 M${x + 8 * d} ${y - 16} l${4 * d} -7 M${x + 14 * d} ${y - 1} l${7 * d} 0`;
   return (
     <>
-      <g stroke={INK} strokeWidth="1.6">
-        <rect x="6" y={y} width="108" height="8" rx="3" fill="#dba76d" />
-        <rect x="9" y={y + 8} width="102" height="16" fill="#c4854a" />
-        <path d={`M16 ${y + 3.4} h26 M60 ${y + 3.4} h12`} stroke="#b3763e" strokeWidth="1.2" fill="none" />
-      </g>
+      <Art id="slamdesk" />
       {v.sp !== 'bird' && (
         <>
           <Raised v={v} side={-1} a={150} y={74} x={35} cls="hs-hand hs-slam-l" />
@@ -720,11 +688,6 @@ function Ears({ v, halo = false }: { v: Look; halo?: boolean }) {
   );
 }
 
-/** 옷: 털 위에 살짝 부풀려 입힌다 (배 위쪽까지만, 얼굴은 안 가린다) */
-const PUFF_OUT = 'translate(60 107) scale(1.035 1.02) translate(-60 -107)';
-/** 몸을 감싸는 옷 (옆 윤곽선도 옷이 가린다). 값은 옷이 시작되는 높이 */
-const WRAPS: Partial<Record<Customization['outfit'], number>> = { cardigan: 80, suit: 80, bubble: 80, skeleton: 80, hanbok: 80, scarf: 0 };
-
 /** 통째로 쓰는 옷: 몸은 껍데기 모양(과 얼굴 구멍) 안쪽만 보인다 */
 function Clad({ id, uid, view, children }: { id: Customization['outfit']; uid: string; view: View; children: ReactNode }) {
   const d = SHELL[id]?.[view];
@@ -741,35 +704,18 @@ function Clad({ id, uid, view, children }: { id: Customization['outfit']; uid: s
 }
 const Shell = ({ id, view }: { id: Customization['outfit']; view: View }) => (SHELL[id] ? <image href={shellUrl(id, view)} x="0" y="0" width={VIEW_BOX[view][0]} height={VIEW_BOX[view][1]} /> : null);
 
-function Wear({ id, uid }: { id: Customization['outfit']; uid: string }) {
+/** 새해 어깨띠 글씨 */
+const SASH = <text transform="translate(60.5 96.4) rotate(21)" fontSize="9" fontWeight="900" fill="#d8492f" textAnchor="middle" fontFamily="sans-serif">칼퇴</text>;
+
+/** 옷: 몸 모양으로 잘라 칠해 둔 그림이라 그대로 얹는다 */
+function Wear({ id }: { id: Customization['outfit'] }) {
   if (id === 'none') return null;
   if (SHELL[id]) return <Shell id={id} view="front" />;
-  if (id === 'box') return <FrontOutfit id="box" />;
-  const wrap = WRAPS[id] ?? null;
   return (
     <>
-      <clipPath id={`${uid}-wear`}>
-        <path d={MOCHI} transform={wrap === null ? undefined : PUFF_OUT} />
-      </clipPath>
-      <g clipPath={`url(#${uid}-wear)`}>
-        <FrontOutfit id={id} />
-      </g>
-      {!!wrap && (
-        <>
-          <clipPath id={`${uid}-hem`}>
-            <rect x="0" y={wrap} width="120" height="40" />
-          </clipPath>
-          <g clipPath={`url(#${uid}-hem)`}>
-            <path d={MOCHI} transform={PUFF_OUT} fill="none" stroke={INK} strokeWidth="1.5" />
-          </g>
-        </>
-      )}
-      {(id === 'tie' || id === 'suit') && (
-        <g stroke={INK} strokeWidth="1.1" transform={`translate(60 ${id === 'suit' ? 86 : 84.4}) scale(${id === 'suit' ? 0.9 : 1.05}) translate(-60 -78)`}>
-          <path d="M55.5 78 l4.5 3 4.5 -3z" fill="#fff" />
-          <path d="M58 80.6 h4 l2 12 -4 4 -4 -4z" fill={id === 'suit' ? '#d84b4b' : '#4f86e0'} />
-        </g>
-      )}
+      <Art id={`wear-${id}`} />
+      {id === 'sash' && SASH}
+      {(id === 'tie' || id === 'suit') && <Art id={id === 'tie' ? 'tie' : 'tie-suit'} />}
     </>
   );
 }
@@ -786,7 +732,7 @@ function FrontView({ v, action, custom, className, still }: { v: Look; action: F
   const hold: Pt = action === 'wave' || action === 'cheer' ? [106, 57] : [REST[0] + 2, REST[1]];
   return (
     <svg viewBox="0 0 120 120" className={`hs hs-front act-${action} ${className}`} aria-hidden>
-      <ellipse className="hs-shadow" cx="60" cy="108.5" rx="36" ry="3.8" fill="#784f32" opacity=".15" />
+      <g className="hs-shadow"><Art id="shadow" x={60} y={108.3} sx={0.92} /></g>
 
       <g className="hs-bob" strokeLinecap="round" strokeLinejoin="round">
         {/* 다크 모드에서만 보이는 밝은 테두리 (어두운 배경에 윤곽이 묻히지 않게) */}
@@ -807,7 +753,7 @@ function FrontView({ v, action, custom, className, still }: { v: Look; action: F
             <g transform="translate(96 82) scale(-1 1) rotate(-82) scale(.8)"><Fur v={v} part="puff" /></g>
           </g>
         )}
-        <Wear id={custom.outfit} uid={uid} />
+        <Wear id={custom.outfit} />
         <Foot v={v} x={46} y={107} />
         <Foot v={v} x={74} y={107} />
 
@@ -836,34 +782,22 @@ function FrontView({ v, action, custom, className, still }: { v: Look; action: F
 
         {action === 'slam' && <OutfitCtx.Provider value={custom.outfit}><SlamDesk v={v} /></OutfitCtx.Provider>}
         {custom.glasses && (
-          <g stroke={INK} strokeWidth="1.6" fill="#ffffff" fillOpacity=".18">
-            <circle cx={60 - EYE_DX} cy={eyeY} r="8.6" />
-            <circle cx={60 + EYE_DX} cy={eyeY} r="8.6" />
-            <path d={`M${60 - EYE_DX + 8.6} ${eyeY - 0.6} q${EYE_DX - 8.6} -4 ${2 * (EYE_DX - 8.6)} 0`} fill="none" />
-          </g>
+          <Art id="glasses" y={eyeY} />
         )}
         <g transform={custom.hat === 'headset' ? 'translate(60 34) scale(1.2)' : 'translate(60 27)'}>
           <Hat id={custom.hat} side={false} />
         </g>
         {action === 'shower' && (
           // 머리 위 거품
-          <g fill="#ffffff" stroke="#a9c4d4" strokeWidth="1.2" transform="translate(0 9)">
-            <circle cx="39" cy="31" r="5.5" />
-            <circle cx="44" cy="23" r="7.5" />
-            <circle cx="55" cy="17" r="8.5" />
-            <circle cx="67" cy="16" r="8" />
-            <circle cx="77" cy="22" r="7.5" />
-            <circle cx="82" cy="31" r="5.5" />
-            <path d="M50 14 q3 -3 6 -1 M70 13 q3 -2 5 0" fill="none" stroke="#bfe3f7" strokeWidth="1.4" />
-          </g>
+          <Art id="foam" y={9} />
         )}
       </g>
 
       {action === 'dizzy' && (
-        <g className="hs-stars" fill="#ffd23c" stroke={INK} strokeWidth="1.1" strokeLinejoin="round">
-          <path d={star(42, 12, 5)} />
-          <path d={star(78, 10, 4.2)} />
-          <path d={star(60, 4, 3.6)} />
+        <g className="hs-stars">
+          <Star x={42} y={12} r={5} />
+          <Star x={78} y={10} r={4.2} />
+          <Star x={60} y={4} r={3.6} />
         </g>
       )}
       {action === 'dance' && (
@@ -873,16 +807,16 @@ function FrontView({ v, action, custom, className, still }: { v: Look; action: F
         </g>
       )}
       {action === 'cheer' && (
-        <g className="hs-sparkle" fill="#ffd23c" stroke={INK} strokeWidth="1.1" strokeLinejoin="round">
-          <path d={star(14, 14, 5)} />
-          <path d={star(106, 12, 4.4)} />
-          <path d={star(60, 5, 3.4)} />
+        <g className="hs-sparkle">
+          <Star x={14} y={14} r={5} />
+          <Star x={106} y={12} r={4.4} />
+          <Star x={60} y={5} r={3.4} />
         </g>
       )}
       {(action === 'hug' || action === 'heart' || action === 'shy') && (
-        <g className="hs-hearts" fill="#ff8fa8" stroke={INK} strokeWidth="1" strokeLinejoin="round">
-          <path d="M101 24 c-6 -5 -7 -10 -3 -10 c2 0 3 1.2 3 2.6 c0 -1.4 1 -2.6 3 -2.6 c4 0 3 5 -3 10z" />
-          <path d="M16 30 c-4.4 -3.6 -5 -7.4 -2.2 -7.4 c1.6 0 2.2 .9 2.2 1.9 c0 -1 .6 -1.9 2.2 -1.9 c2.8 0 2.2 3.8 -2.2 7.4z" />
+        <g className="hs-hearts">
+          <Art id="heart" x={101} y={18} />
+          <g transform="translate(16 25.6) scale(.74)"><Art id="heart" /></g>
         </g>
       )}
       {action === 'phoneShow' && (
@@ -907,16 +841,15 @@ function FrontView({ v, action, custom, className, still }: { v: Look; action: F
         </g>
       )}
       {action === 'hipsway' && (
-        <g className="hs-sparkle" fill="#ffd23c" stroke={INK} strokeWidth="1.1" strokeLinejoin="round">
-          <path d={star(12, 24, 5)} />
-          <path d={star(108, 20, 4.4)} />
+        <g className="hs-sparkle">
+          <Star x={12} y={24} r={5} />
+          <Star x={108} y={20} r={4.4} />
         </g>
       )}
       {action === 'soul' && (
         // 영혼 이탈: 반투명한 작은 내가 스르르 빠져나간다
         <g className="hs-soul" opacity=".75">
-          <path d="M60 4 C48 4 44 14 45 22 C46 30 44 34 40 38 C46 38 50 35 52 32 C54 36 58 37 62 34 C66 37 70 36 72 32 C74 35 78 37 82 36 C77 32 76 27 76 21 C76 12 71 4 60 4Z" fill="#f4f8ff" stroke="#9fb4d8" strokeWidth="1.6" strokeLinejoin="round" />
-          <path d="M54 17 v3 M66 17 v3 M57 25 q3 2 6 0" stroke="#6f7fb5" strokeWidth="1.6" strokeLinecap="round" fill="none" />
+          <Art id="soul" />
         </g>
       )}
       {action === 'cider' && (
@@ -934,15 +867,15 @@ function FrontView({ v, action, custom, className, still }: { v: Look; action: F
             <circle cx="108" cy="16" r="1.8" />
             <circle cx="104" cy="28" r="1.5" />
           </g>
-          <g className="hs-sparkle" fill="#ffd23c" stroke={INK} strokeWidth="1.1" strokeLinejoin="round">
-            <path d={star(14, 22, 5)} />
-            <path d={star(60, 6, 3.6)} />
+          <g className="hs-sparkle">
+            <Star x={14} y={22} r={5} />
+            <Star x={60} y={6} r={3.6} />
           </g>
         </>
       )}
       {action === 'blowkiss' && (
         <g className="hs-kiss-heart">
-          <path d="M80 70 c-6 -5 -7 -10 -3 -10 c2 0 3 1.2 3 2.6 c0 -1.4 1 -2.6 3 -2.6 c4 0 3 5 -3 10z" fill="#ff8fa8" stroke={INK} strokeWidth="1" strokeLinejoin="round" />
+          <Art id="heart" x={80} y={64} />
         </g>
       )}
       {action === 'shower' && (
@@ -954,13 +887,13 @@ function FrontView({ v, action, custom, className, still }: { v: Look; action: F
         </g>
       )}
       {action === 'phone' && (
-        <g className="hs-hearts" fill="#ff8fa8" stroke={INK} strokeWidth="1" strokeLinejoin="round">
-          <path d="M101 24 c-6 -5 -7 -10 -3 -10 c2 0 3 1.2 3 2.6 c0 -1.4 1 -2.6 3 -2.6 c4 0 3 5 -3 10z" />
+        <g className="hs-hearts">
+          <Art id="heart" x={101} y={18} />
         </g>
       )}
       {action === 'game' && (
-        <g className="hs-sparkle" fill="#ffd23c" stroke={INK} strokeWidth="1.1" strokeLinejoin="round">
-          <path d={star(104, 20, 4.4)} />
+        <g className="hs-sparkle">
+          <Star x={104} y={20} r={4.4} />
         </g>
       )}
       {action === 'meal' && (
@@ -982,7 +915,7 @@ function FrontView({ v, action, custom, className, still }: { v: Look; action: F
       )}
       {action === 'doom' && (
         <g>
-          <path className="hs-sweat" d="M100 34 q4 6 0 9 q-4 -3 0 -9z" fill="#8fd0ff" stroke={INK} strokeWidth="1" />
+          <g className="hs-sweat"><Art id="sweat" x={100} y={34} /></g>
           <g className="hs-soul" fill="#f2f2ea" stroke={INK} strokeWidth="1.2" strokeLinejoin="round">
             <path d="M18 30 q-7 -2 -6 -9 q1 -7 7 -6 q6 -1 7 6 q1 5 -3 7 l1 5 l-3 -3 l-3 3z" />
             <circle cx="16.5" cy="20.5" r="1" fill={INK} stroke="none" />
@@ -994,7 +927,7 @@ function FrontView({ v, action, custom, className, still }: { v: Look; action: F
           </g>
         </g>
       )}
-      {action === 'typeFast' && <path className="hs-sweat" d="M98 30 q4 6 0 9 q-4 -3 0 -9z" fill="#8fd0ff" stroke={INK} strokeWidth="1" />}
+      {action === 'typeFast' && <g className="hs-sweat"><Art id="sweat" x={98} y={30} /></g>}
       {action === 'sip' && (
         <g className="hs-steam" stroke="#c8c0b8" strokeWidth="1.6" fill="none" strokeLinecap="round">
           <path d="M57 82 q-2 -3 0 -6" />
@@ -1006,38 +939,6 @@ function FrontView({ v, action, custom, className, still }: { v: Look; action: F
 }
 
 /* ============================ 옆모습 (걷기/달리기) ============================ */
-
-/** 상자·목도리·사원증은 얼굴을 안 가리게 줄이고, 몸을 감싸는 옷은 그대로 */
-const WEAR_S = 'translate(66 93) scale(.86) translate(-66 -92)';
-const wearS = (id: Customization['outfit']) => (id === 'box' || id === 'scarf' || id === 'badge' ? WEAR_S : 'translate(0 2)');
-const PUFF_S = 'translate(68 92) scale(1.03 1.02) translate(-68 -92)';
-
-function SideWear({ id, uid, path, puff, wear, top }: { id: Customization['outfit']; uid: string; path: string; puff: string; wear: string; top: number }) {
-  if (id === 'none' || id === 'tie' || SHELL[id]) return null;
-  const wrap = id !== 'badge' && id !== 'scarf' && id !== 'sash';
-  return (
-    <>
-      <clipPath id={`${uid}-wear`}>
-        <path d={path} transform={wrap ? puff : undefined} />
-      </clipPath>
-      <g clipPath={`url(#${uid}-wear)`}>
-        <g transform={wear}>
-          <SideOutfit id={id} />
-        </g>
-      </g>
-      {wrap && (
-        <>
-          <clipPath id={`${uid}-hem`}>
-            <rect x="0" y={top} width="140" height="40" />
-          </clipPath>
-          <g clipPath={`url(#${uid}-hem)`}>
-            <path d={path} transform={puff} fill="none" stroke={INK} strokeWidth="1.5" />
-          </g>
-        </>
-      )}
-    </>
-  );
-}
 
 /** 옆모습 꼬리·귀 자리 (먼 귀는 몸 뒤, 가까운 귀는 몸 앞) */
 const TAIL_S: Partial<Record<Species, string>> = { rabbit: 'translate(20 76)', lop: 'translate(20 76)', cat: 'translate(26 62) scale(-1.05 1.05) rotate(30)', bird: 'translate(30 70) rotate(68)' };
@@ -1057,7 +958,7 @@ function SideView({ v, action, custom, className }: { v: Look; action: SideActio
   const bird = sp === 'bird';
   return (
     <svg viewBox="0 0 140 100" className={`hs hs-side act-${action} ${className}`} aria-hidden>
-      <ellipse className="hs-shadow" cx="68" cy="93.5" rx="40" ry="3.6" fill="#784f32" opacity=".15" />
+      <g className="hs-shadow"><Art id="shadow" x={68} y={93.4} /></g>
 
       <g className="hs-bob" strokeLinecap="round" strokeLinejoin="round">
         <g className="hs-halo" fill="none" strokeWidth="6">
@@ -1067,7 +968,7 @@ function SideView({ v, action, custom, className }: { v: Look; action: SideActio
         {/* 먼 쪽 다리: 새는 다리가 두 개라 한쪽에 하나씩 */}
         {!bird && <g className={`${leg} leg-fb`}><Foot v={v} x={48} y={92.5} s={0.85} /></g>}
         <g className={`${leg} leg-ff`}><Foot v={v} x={bird ? 64 : 92} y={92.5} s={bird ? 0.85 : 0.75} /></g>
-        {sp === 'hamster' && <circle cx="21.5" cy="77" r="3.8" fill={v.paw} stroke={v.ink} strokeWidth={LINE * 1.15} />}
+        {sp === 'hamster' && <g transform="translate(21.5 77)"><Hand v={v} /></g>}
         {TAIL_S[sp] && <g transform={TAIL_S[sp]}><Fur v={v} part="tail" /></g>}
         {ear?.far && (
           <Swing cls={ear.cls[0] || undefined} x={ear.pivot[0] + 12} y={ear.pivot[1]}>
@@ -1076,7 +977,7 @@ function SideView({ v, action, custom, className }: { v: Look; action: SideActio
         )}
 
         <Clad id={custom.outfit} uid={uid} view="side"><Fur v={v} part="side" /></Clad>
-        <SideWear id={custom.outfit} uid={uid} path={MOCHI_S} puff={PUFF_S} wear={wearS(custom.outfit)} top={custom.outfit === 'box' ? 69 : 74} />
+        <Art id={`side-${custom.outfit}`} />
         {ear && (
           <Swing cls={ear.cls[1]} x={ear.pivot[0]} y={ear.pivot[1]}>
             <g transform={ear.near}><Fur v={v} part="ear" /></g>
@@ -1090,7 +991,7 @@ function SideView({ v, action, custom, className }: { v: Look; action: SideActio
         {bird && <g transform="translate(62 62) rotate(58) scale(1.08)"><Fur v={v} part="arm" /></g>}
 
         {(custom.outfit === 'tie' || custom.outfit === 'suit') && (
-          <path d="M101 77.6 l3.2 -.8 1.4 8.6 -2.4 2.6 -2 -2.4z" fill={custom.outfit === 'suit' ? '#d84b4b' : '#4f86e0'} stroke={INK} strokeWidth="1.1" />
+          <Art id={custom.outfit === 'suit' ? 'tie-side-suit' : 'tie-side'} />
         )}
         {custom.hand !== 'none' && !bird && (action === 'stand' || action === 'walk') && (
           <g transform="translate(97 85)">
@@ -1136,14 +1037,14 @@ function SleepView({ v, custom, className }: { v: Look; custom: Customization; c
   ));
   return (
     <svg viewBox="0 0 140 100" className={`hs hs-side act-sleep ${className}`} aria-hidden>
-      <ellipse className="hs-shadow" cx="70" cy="93" rx="50" ry="3.8" fill="#784f32" opacity=".15" />
+      <g className="hs-shadow"><Art id="shadow" x={70} y={93} sx={1.25} /></g>
       <g className="hs-bob" strokeLinecap="round" strokeLinejoin="round">
         <g className="hs-halo" fill="none" strokeWidth="6"><path d={LOAF} /></g>
         {sp === 'cat' && <g transform="translate(117 74) rotate(38)"><Fur v={v} part="tail" /></g>}
         {kind !== 'lop' && ears}
         <Clad id={custom.outfit} uid={uid} view="loaf"><Fur v={v} part="loaf" /></Clad>
         <Shell id={custom.outfit} view="loaf" />
-        <SideWear id={custom.outfit} uid={uid} path={LOAF} puff="translate(70 92) scale(1.02) translate(-70 -92)" wear="translate(70 94) scale(.92 .5) translate(-70 -92)" top={86} />
+        <Art id={`loaf-${custom.outfit}`} />
         {sp === 'bird' && ([-1, 1] as const).map((s) => (
           <g key={s} transform={`translate(${70 + s * 45} 66) rotate(${-s * 14}) scale(.66)`}><Fur v={v} part="arm" /></g>
         ))}
@@ -1174,6 +1075,9 @@ function SleepView({ v, custom, className }: { v: Look; custom: Customization; c
     </svg>
   );
 }
+
+/** 반짝이 별 */
+const Star = ({ x, y, r }: { x: number; y: number; r: number }) => <g transform={`translate(${x} ${y}) scale(${r / 5})`}><Art id="star" /></g>;
 
 function star(cx: number, cy: number, r: number): string {
   const pts = Array.from({ length: 10 }, (_, i) => {

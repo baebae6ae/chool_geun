@@ -118,7 +118,7 @@ export function lookOf(sp: Species, color: HamsterColor): Look {
 }
 
 /** 털 이미지 주소. 다시 구우면 FUR_VERSION을 올린다 (예전 그림이 저장돼 있어도 새로 받게) */
-export const FUR_VERSION = 1;
+export const FUR_VERSION = 2;
 export const partUrl = (l: Look, part: PartId) => `${import.meta.env.BASE_URL}fur/${FUR_VERSION}/${l.sp}-${l.color}-${part}.webp`;
 
 const warmed = new Set<string>();
@@ -131,9 +131,9 @@ export function warmLook(l: Look) {
 }
 
 const inlined = new Map<string, Promise<string>>();
-/** 그림 파일로 내보낼 때: SVG 속 털 이미지를 글자로 바꿔 넣는다 (SVG를 그림으로 만들면 바깥 파일을 못 읽는다) */
+/** 그림 파일로 내보낼 때: SVG 속 그림(털·옷·얼굴)을 글자로 바꿔 넣는다 (SVG를 그림으로 만들면 바깥 파일을 못 읽는다) */
 export async function inlineFur(svg: string): Promise<string> {
-  const urls = [...new Set([...svg.matchAll(/href="([^"]*\/fur\/[^"]+|fur\/[^"]+)"/g)].map((m) => m[1]))];
+  const urls = [...new Set([...svg.matchAll(/href="([^"]+\.webp)"/g)].map((m) => m[1]))];
   const data = await Promise.all(
     urls.map((u) => {
       let p = inlined.get(u);

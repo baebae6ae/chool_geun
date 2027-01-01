@@ -7,6 +7,7 @@
   "scripts": {
     "fur": "node scripts/bake-fur.mjs",
     "finds": "node scripts/bake-finds.mjs",
+    "paint": "node scripts/paint/dump.mjs && python3 scripts/paint/build.py",
     "dev": "vite",
     "build": "tsc -b && vite build",
     "preview": "vite preview",

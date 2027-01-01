@@ -18,4 +18,6 @@ function storiesFile(): Plugin {
 export default defineConfig({
   plugins: [react(), storiesFile()],
   base: './',
+  // 작은 그림도 글자로 바꿔 넣지 않고 파일로 둔다 (첫 화면 코드가 커지지 않게)
+  build: { assetsInlineLimit: (file) => (file.includes('/assets/paint/') ? false : undefined) },
 });

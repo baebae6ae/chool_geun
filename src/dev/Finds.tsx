@@ -98,7 +98,7 @@ const ids = Object.keys(PAL_ART);
 const VIEWS: View[] = ['front', 'side', 'loaf'];
 const Pal = ({ id, z }: { id: string; z?: boolean }) => {
   const A = PAL_ART[id];
-  return <svg viewBox="0 0 120 120" className="fd-fig" data-bake={`pal/${id}${z ? '-z' : ''}`} data-w="264"><A z={z} /></svg>;
+  return <svg viewBox="0 0 120 120" className="fd-fig" data-bake={`pal/${id}${z ? '-z' : ''}`} data-w="300"><A z={z} /></svg>;
 };
 const Ham = ({ c, pose }: { c: Partial<Customization>; pose: Pose }) => <HamsterSprite custom={{ ...DEFAULT_CUSTOM, ...c }} pose={pose} still />;
 const WORN: Partial<Customization>[] = [

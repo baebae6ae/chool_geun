@@ -6,7 +6,7 @@ import { furSpecs } from './furSpecs';
 
 declare global {
   interface Window {
-    furJobs?: { name: string; run: () => string }[];
+    furJobs?: { name: string; run: (scale?: number, type?: string) => string }[];
   }
 }
 
@@ -14,7 +14,7 @@ export function BakeFur() {
   window.furJobs = SPECIES.flatMap((s) =>
     COLORS.flatMap((c) => {
       const look = lookOf(s.id, c.id);
-      return PARTS.filter((p: PartId) => boxOf(s.id, p)).map((p) => ({ name: `${s.id}-${c.id}-${p}`, run: () => bakeFur(furSpecs(look)[p]!, 5) }));
+      return PARTS.filter((p: PartId) => boxOf(s.id, p)).map((p) => ({ name: `${s.id}-${c.id}-${p}`, run: (scale = 5, type?: string) => bakeFur(furSpecs(look)[p]!, scale, type) }));
     }),
   );
   return <p>{window.furJobs.length}</p>;
