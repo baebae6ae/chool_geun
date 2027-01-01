@@ -21,11 +21,15 @@
 
 ## 세로 쇼츠 (`store/shorts/`)
 
-홍보 영상은 언제나 중심 기능(월급이 실시간으로 쌓이는 걸 본다)이 주인공이다. 드래곤·썰 같은 재미 기능은 양념으로만 쓴다.
+장면 구성은 `src/dev/Shorts.tsx` (`?shorts&v=toilet|meeting|second|coffee`). 만들 때 지킬 것:
 
-장면 구성은 `src/dev/Shorts.tsx` (`?shorts`). 마지막 프레임이 첫 프레임으로 이어진다. 홍보 영상 1번까지 해 둔 뒤:
+- 언제나 중심 기능(내 월급을 시간으로 계산해 실시간으로 본다)이 주인공. 드래곤·썰 같은 재미 기능은 양념으로만.
+- 돈을 벌어 주는 앱으로 보이면 안 된다. 숫자판에는 "○○분 치 월급"과 기준 월급을 적는다.
+- 마지막 말이 첫 말로 이어져 한 문장이 된다. 말줄임표는 붙이지 않는다.
+
+홍보 영상 1번까지 해 둔 뒤 (편마다 `V=toilet` 처럼 바꿔 가며):
 
 1. `node scripts/store/shorts-clips.mjs` — 앱의 홈 화면을 세로로 찍기 (찍는 동안 소스를 고치면 화면이 깨진다)
-2. `SHORTS=1 node scripts/store/promo.mjs still 0,5,10` — 확인
-3. `SHORTS=1 node scripts/store/promo.mjs frames && SHORTS=1 node scripts/store/promo.mjs audio`
-4. 홍보 영상 5번과 같은 ffmpeg 명령에서 `frames` → `shorts-frames`, `promo.wav` → `shorts.wav`
+2. `SHORTS=$V node scripts/store/promo.mjs still 0,5,10` — 확인
+3. `SHORTS=$V node scripts/store/promo.mjs frames && SHORTS=$V node scripts/store/promo.mjs audio`
+4. 홍보 영상 5번과 같은 ffmpeg 명령에서 `frames` → `shorts-$V-frames`, `promo.wav` → `shorts-$V.wav`
