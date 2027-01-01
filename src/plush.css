@@ -1003,7 +1003,11 @@ html[data-freed] { overflow: hidden; }
 .co-item em { font-style: normal; font-weight: 700; color: var(--ink-2); }
 .co-item.muted > span { filter: grayscale(0.8); opacity: 0.6; }
 
+/* 어제 퇴근을 못 봤을 때 한 줄 */
+.hero-sub.missed { font-family: var(--jua); font-size: 1.02rem; line-height: 1; height: 1.15rem; display: flex; align-items: center; justify-content: center; color: var(--ink); animation: pour-in 0.45s cubic-bezier(0.3, 1.8, 0.5, 1) 0.5s both; }
+
 @media (prefers-reduced-motion: reduce) {
   .count-ten,
+  .hero-sub.missed,
   .ambient .hero-money-label.pour { animation: none; }
 }

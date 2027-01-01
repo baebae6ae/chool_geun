@@ -232,6 +232,13 @@ export function markGachaSeen(state: AppState, key: string, eventId: string, at:
   };
 }
 
+/** 퇴근을 못 보고 지나간 마지막 출근일 (일주일 안). 다음에 켰을 때 한 줄로만 알려 준다 */
+export function missedDay(state: AppState, today: string): DailyWork | null {
+  const last = Object.keys(state.days).filter((k) => k < today).sort().at(-1);
+  const day = last ? state.days[last] : undefined;
+  return day && day.clockedOut && !day.celebrated && day.earned >= 1 && day.date >= addDays(today, -7) ? day : null;
+}
+
 export function markCelebrated(state: AppState, key: string): AppState {
   const day = state.days[key];
   if (!day) return state;

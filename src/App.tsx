@@ -3,7 +3,7 @@ import { useClockMode, useWakeLock } from './clockMode';
 import { ClockOutModal, GachaModal, PaydayModal, WhatsNewModal } from './components/Modals';
 import { addDays, atTime, dateKey } from './domain/date';
 import { endOvertime, recordLeft, settleLeft } from './domain/overtime';
-import { applySettings, completedCount, daysUntilPayday, firstDay, markCelebrated, markGachaSeen, reconcile, unseenGacha } from './domain/engine';
+import { applySettings, completedCount, daysUntilPayday, firstDay, markCelebrated, markGachaSeen, missedDay, reconcile, unseenGacha } from './domain/engine';
 import { LOP_DAYS } from './domain/customization';
 import { monthSummary, paydaySummary } from './domain/records';
 import { dayBounds } from './domain/schedule';
@@ -303,6 +303,15 @@ export function App() {
     const id = setTimeout(() => setToasts((q) => q.slice(1)), 3700);
     return () => clearTimeout(id);
   }, [toast, holdToast]);
+  // 어제 퇴근을 못 봤으면 첫 화면에 한 줄만. 가리는 창 없이 6초 보였으면 본 것으로 친다
+  const missed = state.settings && !calm ? missedDay(state, dateKey(now)) : null;
+  const missedSeen = !!missed && !away && tab === 'home' && !showSettings && !quiet && !holdToast;
+  const missedKey = missed?.date;
+  useEffect(() => {
+    if (!missedSeen || !missedKey) return;
+    const id = setTimeout(() => setState((s) => markCelebrated(s, missedKey)), 6000);
+    return () => clearTimeout(id);
+  }, [missedSeen, missedKey]);
   const start = (s: Settings, custom: Customization) => {
     const t = clockNow();
     // 처음 시작한 사람은 지난 업데이트 소식을 볼 필요가 없다
@@ -376,6 +385,7 @@ export function App() {
                   setState((s) => (s.rare?.[id] ? s : { ...s, rare: { ...s.rare, [id]: clockNow() } }))
                 }
                 clock={clock}
+                missed={missed}
                 finale={finale ? () => setFreed(key) : undefined}
                 onState={(fn) => setState(fn)}
               />

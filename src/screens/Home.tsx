@@ -18,7 +18,7 @@ import { careerTitle, REACTION_LINES, speciesWord } from '../domain/customizatio
 import { dayBounds, earnedAt, hamsterMood, progressAt } from '../domain/schedule';
 import type { AppState, Settings } from '../domain/types';
 import { endOvertime, hhmm, LEFT_NOTE_UNTIL, liveOvertime, pendingLeftAsk, recordLeft, startOvertime, wageTypeOf } from '../domain/overtime';
-import { addDays, atTime } from '../domain/date';
+import { addDays, atTime, weekday } from '../domain/date';
 import { LeftSheet } from '../components/LeftSheet';
 import { now as clockNow } from '../store';
 import { ItemIcon } from '../components/ItemIcon';
@@ -54,6 +54,8 @@ interface Props {
   onState: (fn: (s: AppState) => AppState) => void;
   /** 있으면 퇴근 연출을 한다. 끝나면 부른다 */
   finale?: () => void;
+  /** 퇴근을 못 보고 지나간 날 */
+  missed?: AppState['days'][string] | null;
 }
 
 /**
@@ -173,7 +175,7 @@ const toggleFullscreen = () => {
  * "그냥 켜놓는" 화면. 사용자가 조작할 게 거의 없고, 시간이 흐르는 대로
  * 번 돈과 작업 진행률, 햄스터의 행동이 저절로 바뀐다.
  */
-export function Home({ state, now, onOpenSettings, onRare, clock = false, onState, finale }: Props) {
+export function Home({ state, now, onOpenSettings, onRare, clock = false, onState, finale, missed }: Props) {
   const { settings, custom } = state;
   const key = dateKey(now);
   const day = state.days[key];
@@ -524,6 +526,9 @@ export function Home({ state, now, onOpenSettings, onRare, clock = false, onStat
       : onBreak && now >= bounds!.lunchStart && now < bounds!.lunchEnd
         ? `점심시간엔 잠깐 멈춰요 · ${day!.schedule.lunchEnd}부터 다시 쌓여요`
         : '';
+  const missedText = missed && !finale
+    ? `${missed.date === addDays(key, -1) ? '어제' : `${'일월화수목금토'[weekday(missed.date)]}요일에`} ${formatWon(Math.floor(missed.earned + (missed.overtimePay ?? 0)))} 챙겼어요`
+    : '';
   const coinSec = hourlyNow > 0 ? (coin * 3600) / hourlyNow : 0;
 
   let timeInfo = '';
@@ -649,8 +654,8 @@ export function Home({ state, now, onOpenSettings, onRare, clock = false, onStat
           </span>
         )}
       </div>
-      <div className="hero-sub">
-        {waitNote ? waitNote : off && !otActive
+      <div className={`hero-sub${missedText ? ' missed' : ''}`} key={missedText ? 'missed' : 'sub'}>
+        {missedText ? missedText : waitNote ? waitNote : off && !otActive
           ? `쉬는 날에도 월급은 흘러가요 · 하루치 ${formatWon(Math.floor(dayTotal))}`
           : `${settings.payMode === 'annual' ? (settings.showGross ? '세전 ' : '세후 ') : ''}시급 ${formatWon(Math.round(hourlyNow))}${!otActive && coinSec >= 1 ? ` · ${coinSec < 90 ? `${Math.round(coinSec)}초` : `${Math.round(coinSec / 60)}분`}마다 ${coin.toLocaleString('ko-KR')}원` : ''}`}
       </div>
