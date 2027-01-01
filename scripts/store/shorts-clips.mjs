@@ -2,7 +2,7 @@
 import { chromium, open, step, S } from './promo-rec.mjs'; import fs from 'fs';
 const seedState = (goal) => {
   const sched = { workStart: '09:00', workEnd: '18:00', lunchStart: '12:00', lunchEnd: '13:00' };
-  localStorage.setItem('hamster-worklog:v1', JSON.stringify({ version: 1, seed: 28, whatsNew: 99, houseSeen: 9, paydaySeen: '2027-02-25', chat: { '2027-03-16': { doneAt: 1 } }, bond: { hearts: 150 }, settings: { salary: 3047000, payday: 25, monthWorkDays: 21, weekendWork: false, holidaysOff: true, ...sched, hamsterName: '햄찌', notifications: false }, custom: { species: 'hamster', color: 'natural', outfit: 'tie', glasses: false, hat: 'none', hand: 'none', laptop: true, mug: true, deco: 'plant', bg: 'default' }, days: {}, collection: {}, achievements: {}, notif: { date: '', count: 0 }, ...(goal ? { goal } : {}) }));
+  localStorage.setItem('hamster-worklog:v1', JSON.stringify({ version: 1, seed: 28, whatsNew: 99, houseSeen: 9, paydaySeen: '2027-02-25', chat: { '2027-03-16': { doneAt: 1 } }, bond: { hearts: 150 }, settings: { salary: 3047000, payday: 25, monthWorkDays: 21, weekendWork: false, holidaysOff: true, ...sched, hamsterName: '도토리', notifications: false }, custom: { species: 'hamster', color: 'natural', outfit: 'tie', glasses: false, hat: 'none', hand: 'none', laptop: true, mug: true, deco: 'plant', bg: 'default' }, days: {}, collection: {}, achievements: {}, notif: { date: '', count: 0 }, ...(goal ? { goal } : {}) }));
 };
 const hi = (p) => p.route(/\/fur\/1\/(\w+-natural-\w+)\.webp/, (r) => { const f = `${S}/hi/${r.request().url().match(/(\w+-natural-\w+)\.webp/)[1]}.webp`; return fs.existsSync(f) ? r.fulfill({ path: f, contentType: 'image/webp' }) : r.continue(); });
 const b = await chromium.launch(); const t0 = Date.now();

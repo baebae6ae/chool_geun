@@ -20,7 +20,7 @@ const page = async (path, { time, custom, done = 110, extra = {}, today = false,
     let d = new Date('2027-03-15T12:00:00'), n = 0;
     while (n < a.done) { if (d.getDay() % 6) { const k = d.toISOString().slice(0, 10); days[k] = { date: k, season: Math.floor((a.done - 1 - n) / 20) + 1, workItemIndex: (a.done - 1 - n) % 20, schedule: sched, hourly: 18141, openedAt: 0, endTime: 0, progress: 1, completed: true, clockedOut: true, early: false, earned: 145124, workedMs: 288e5, gacha: [], comment: '', celebrated: true, leftAsked: true }; n++; } d = new Date(d - 864e5); }
     if (a.today) days['2027-03-16'] = { ...Object.values(days)[0], date: '2027-03-16', season: Math.floor(a.done / 20) + 1, workItemIndex: a.done % 20 };
-    localStorage.setItem('hamster-worklog:v1', JSON.stringify({ version: 1, seed: 28, whatsNew: 99, houseSeen: 9, paydaySeen: '2027-02-25', bond: { hearts: 150 }, settings: { salary: 3047000, payday: 25, monthWorkDays: 21, weekendWork: false, holidaysOff: true, ...sched, hamsterName: '햄찌', notifications: false }, custom: a.custom, days, collection: {}, achievements: {}, notif: { date: '', count: 0 }, ...a.extra }));
+    localStorage.setItem('hamster-worklog:v1', JSON.stringify({ version: 1, seed: 28, whatsNew: 99, houseSeen: 9, paydaySeen: '2027-02-25', bond: { hearts: 150 }, settings: { salary: 3047000, payday: 25, monthWorkDays: 21, weekendWork: false, holidaysOff: true, ...sched, hamsterName: '도토리', notifications: false }, custom: a.custom, days, collection: {}, achievements: {}, notif: { date: '', count: 0 }, ...a.extra }));
   }, { pret, custom, done, extra, today });
   await p.goto('http://localhost:5179/' + path);
   return p;

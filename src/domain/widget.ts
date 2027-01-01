@@ -27,7 +27,7 @@ export interface WidgetEntry {
   chrono?: { target: number; down: boolean };
   /** chrono가 없을 때의 큰 글씨 */
   big?: string;
-  /** 맨 아래 한 줄 ("햄찌 · 열일 중") */
+  /** 맨 아래 한 줄 ("도토리 · 열일 중") */
   status: string;
   /** 오른쪽 칸. money가 있으면 위젯이 그리는 순간의 금액을 계산해 value 대신 쓴다 */
   side: {

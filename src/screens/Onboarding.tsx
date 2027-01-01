@@ -14,7 +14,7 @@ import { PRIVACY_URL } from '../platform';
 import { DEFAULT_SETTINGS } from './SettingsForm';
 
 /** 이름을 직접 짓지 않으면 고른 친구에 맞춰 붙는 이름 */
-const PET_NAME: Record<Species, string> = { hamster: '햄찌', rabbit: '토찌', bird: '뱁찌', cat: '냥찌', lop: '롭찌' };
+const PET_NAME: Record<Species, string> = { hamster: '도토리', rabbit: '당근이', bird: '콩알이', cat: '참치', lop: '감자' };
 const FRIENDS = SPECIES.filter((s) => !s.hidden);
 const MAX_PAY = 9_999_999_999;
 const STEPS = 3;

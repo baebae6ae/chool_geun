@@ -12,7 +12,7 @@ const base: Settings = {
   workEnd: '18:00',
   lunchStart: '12:00',
   lunchEnd: '13:00',
-  hamsterName: '햄찌',
+  hamsterName: '도토리',
   notifications: false,
 };
 const opts = { dependents: 1, mealAllowance: 200_000, severanceIncluded: false };

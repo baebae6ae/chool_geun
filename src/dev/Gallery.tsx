@@ -49,7 +49,7 @@ export function Gallery() {
     const v = params.get('vibe');
     return (
       <div style={{ width: 390, padding: 16, background: '#faf6ef' }}>
-        <Habitat custom={{ ...DEFAULT_CUSTOM, outfit: 'tie' }} mood="working" name="햄찌" now={Date.now()} vibe={v === 'monday' || v === 'friday' ? v : null} />
+        <Habitat custom={{ ...DEFAULT_CUSTOM, outfit: 'tie' }} mood="working" name="도토리" now={Date.now()} vibe={v === 'monday' || v === 'friday' ? v : null} />
       </div>
     );
   }
@@ -124,7 +124,7 @@ function CardSheet() {
           decor: look.decor,
           seed: i + 1,
           dateText: '10월 2일 금요일',
-          nameTag: '햄찌 · 신입 햄스터',
+          nameTag: '도토리 · 신입 햄스터',
           chips: ['출근 12일째', '월급날 D-21'],
           quote: '금요일엔 마음이 이미 주말에 가 있어요.',
         });

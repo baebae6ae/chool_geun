@@ -113,7 +113,7 @@ export interface CardData {
   tired?: boolean;
   seed: number;
   dateText: string;
-  /** "햄찌 · 신입 햄스터" */
+  /** "도토리 · 신입 햄스터" */
   nameTag: string;
   /** 돈과 상관없는 작은 칩들 ("출근 12일째" 등) */
   chips: string[];

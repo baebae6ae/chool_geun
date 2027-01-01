@@ -8,7 +8,7 @@ import type { AppState, Settings } from './types';
 
 const settings: Settings = {
   salary: 3_000_000, payday: 25, monthWorkDays: 20, weekendWork: false,
-  workStart: '09:00', workEnd: '18:00', lunchStart: '12:00', lunchEnd: '13:00', hamsterName: '햄찌', notifications: false,
+  workStart: '09:00', workEnd: '18:00', lunchStart: '12:00', lunchEnd: '13:00', hamsterName: '도토리', notifications: false,
 };
 const base = (): AppState => ({ ...createInitialState(3), settings });
 

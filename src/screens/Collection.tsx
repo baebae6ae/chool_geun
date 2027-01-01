@@ -294,7 +294,7 @@ function Friends({ state }: { state: AppState }) {
       <section className="card bond-card">
         <span className="bond-me"><HamsterSprite custom={state.custom} pose={{ pose: 'front', action: lv >= 4 ? 'heart' : lv >= 2 ? 'wave' : 'idle' }} /></span>
         <span className="bond-text">
-          <b>{state.settings?.hamsterName || '햄찌'}</b>
+          <b>{state.settings?.hamsterName || '도토리'}</b>
           <small>{BOND_TITLES[lv - 1]}</small>
           <span className="near-bar heart"><i style={{ width: `${k * 100}%` }} /></span>
           <em>{next == null ? '더 친해질 수가 없어요' : `하트 ${next}개 더 모으면 「${BOND_TITLES[lv]}」`}</em>

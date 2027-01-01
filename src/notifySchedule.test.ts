@@ -14,7 +14,7 @@ const settings: Settings = {
   workEnd: '18:00',
   lunchStart: '12:00',
   lunchEnd: '13:00',
-  hamsterName: '햄찌',
+  hamsterName: '도토리',
   notifications: true,
 };
 const TUE = '2026-09-22';
