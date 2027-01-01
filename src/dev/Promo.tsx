@@ -1,9 +1,13 @@
 /**
- * 플레이스토어 홍보 영상 (개발용, 1920×1080, 약 31초). ?promo 로 열면 바로 재생된다.
- * 영상 파일은 scripts/store/promo.mjs가 가짜 시계로 한 프레임씩 넘기며 찍는다. 썰 극장·드래곤·홈 화면은 미리 찍어 둔 앱 장면(/pclip)이다.
+ * 플레이스토어 홍보 영상 (개발용, 1920×1080, 약 32초). ?promo 로 열면 바로 재생된다.
+ * 영상 파일은 scripts/store/promo.mjs가 가짜 시계로 한 프레임씩 넘기며 찍는다. 썰 극장·드래곤은 미리 찍어 둔 앱 장면, 월급 장면은 휴대폰 영상(film/, V=promo)이다 (/pclip).
+ * 배경은 앱에 그려 둔 장소(썰 극장 세트)를 그대로 쓴다. 돈 버는 앱으로 보이지 않게 동전을 뿌리거나 "벌었다"고 말하지 않는다.
  */
 import { flushSync } from 'react-dom';
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
+import type { Bg } from '../domain/theater';
+import { Backdrop, Foreground } from '../components/theater/Backdrops';
+import { Art } from '../components/Art';
 import { Habitat } from '../components/habitat/Habitat';
 import { HamsterSprite, type FrontAction } from '../components/hamster/HamsterSprite';
 import { HOUSE_LEVELS } from '../domain/house';
@@ -41,8 +45,19 @@ export const Actor = ({ c, action, x, y, w, flip = false, style = '' }: { c: Cus
     <HamsterSprite custom={c} pose={{ pose: 'front', action }} />
   </div>
 );
+/** (Shorts.tsx에서 쓴다) */
 export const Rays = ({ t, a = '#fff6', b = 'transparent', n = 16, x = 50, y = 50 }: { t: number; a?: string; b?: string; n?: number; x?: number; y?: number }) => (
   <div style={at({ inset: -700, background: `repeating-conic-gradient(from ${t * 14}deg at ${x}% ${y}%, ${a} 0 ${180 / n}deg, ${b} ${180 / n}deg ${360 / n}deg)` })} />
+);
+/** 가운데에서 부드럽게 퍼지다 사라지는 빛줄기 */
+const Glow = ({ t, a = '#fff7c8', x = 50, y = 60, o = 0.5 }: { t: number; a?: string; x?: number; y?: number; o?: number }) => (
+  <div style={at({ inset: 0, opacity: o, mixBlendMode: 'soft-light', maskImage: `radial-gradient(circle at ${x}% ${y}%, #000 10%, transparent 78%)`, filter: 'blur(2px)' })}>
+    <div style={at({ inset: 0, background: `repeating-conic-gradient(from ${t * 10}deg at ${x}% ${y}%, ${a} 0deg, ${a} 7deg, transparent 12deg, transparent 18deg, ${a} 22.5deg)` })} />
+  </div>
+);
+/** 앱에 그려 둔 장소. 400x300 세트를 가로 화면에 맞춰 놓는다 (바닥선은 화면 894px) */
+const Place = ({ bg, front = false, style }: { bg: Bg; front?: boolean; style?: CSSProperties }) => (
+  <div className="pr-set" style={style}>{front ? <Foreground bg={bg} /> : <Backdrop bg={bg} props={{}} />}</div>
 );
 export const Clip = ({ name, t, style }: { name: string; t: number; style?: CSSProperties }) => <img alt="" src={`/pclip/${name}/${String(Math.max(0, Math.round(t * 30))).padStart(4, '0')}.jpg`} style={style} />;
 const Pill = ({ c, children }: { c: string; children: ReactNode }) => <span className="pr-pill" style={{ background: c }}>{children}</span>;
@@ -51,51 +66,52 @@ const Pill = ({ c, children }: { c: string; children: ReactNode }) => <span clas
 function Wake({ t }: P) {
   const wake = 1.42;
   const up = t >= wake;
-  const z = up ? lerp(2.5, 1, eo(seg(t, wake, wake + 0.32))) : lerp(2.15, 2.5, eio(seg(t, 0, wake)));
-  const jump = up ? Math.sin(seg(t, wake, wake + 0.5) * Math.PI) * 170 : 0;
+  const z = up ? lerp(1.5, 1, eo(seg(t, wake, wake + 0.32))) : lerp(1.32, 1.5, eio(seg(t, 0, wake)));
+  const jump = up ? Math.sin(seg(t, wake, wake + 0.5) * Math.PI) * 150 : 0;
   return (
-    <div className="pr-scene" style={{ background: up ? '#ffd76a' : 'linear-gradient(#26304f,#4a4a72)' }}>
-      {up && <Rays t={t} a="#ffe79b" />}
+    <div className="pr-scene">
       <div style={at({ inset: 0, transform: shake(t, wake, 0.6, 26) })}>
-        <div style={at({ inset: 0, transformOrigin: '960px 640px', transform: `scale(${z})` })}>
-          <Actor c={HAM} action={up ? 'shock' : 'doze'} x={960} y={1010 - jump} w={940} />
+        <div style={at({ inset: -40, transformOrigin: '50% 72%', transform: `scale(${z})` })}>
+          <div style={at({ inset: 40 })}>
+            <Place bg="home" />
+            {/* 아침이 되면 창밖도 낮으로 */}
+            {up && <div className="pr-set"><svg className="bd" viewBox="0 0 400 300"><Art id="st-office-window" x={-43.0} y={1.0} /></svg></div>}
+            {up && <Glow t={t} o={0.9} />}
+            <Actor c={HAM} action={up ? 'shock' : 'doze'} x={890} y={1010 - jump} w={660} />
+          </div>
         </div>
-        {!up && <div style={at({ inset: 0, background: 'linear-gradient(#26304fb0,#26304f66)' })} />}
+        {!up && <div style={at({ inset: -40, background: 'linear-gradient(#1b2450,#3a3566)', mixBlendMode: 'multiply', opacity: 0.86 })} />}
+        {!up && <div style={at({ inset: -40, background: 'radial-gradient(circle at 50% 62%, transparent 20%, #10153499 90%)' })} />}
         {!up && [0, 1, 2].map((i) => {
           const k = (t * 0.55 + i / 3) % 1;
-          return <div key={i} style={at({ left: 1420 + Math.sin(k * 6) * 30 + i * 20, top: 420 - k * 330, fontSize: 70 + k * 90, color: '#fff', opacity: Math.sin(k * Math.PI) * 0.8 })}>z</div>;
+          return <div key={i} style={at({ left: 1330 + Math.sin(k * 6) * 30 + i * 20, top: 470 - k * 330, fontSize: 70 + k * 90, color: '#fff', opacity: Math.sin(k * Math.PI) * 0.8 })}>z</div>;
         })}
         {!up && <div className="pr-digital" style={at({ left: 90, top: 80, fontSize: 120, color: '#dfe6ff' })}>08:59<small>{String(Math.floor(58 + t * 1.4)).slice(0, 2)}</small></div>}
-        <Slam t={t} a={wake} r={-7} style={{ left: 90, top: 70 }}><div className="pr-digital" style={{ fontSize: 230, color: '#d63b2f', textShadow: '0 12px 0 #fff' }}>09:00</div></Slam>
-        <Slam t={t} a={wake + 0.55} r={6} style={{ right: 60, top: 740 }}><h1 style={{ fontSize: 210 }}>출근이다</h1></Slam>
+        <Slam t={t} a={wake} r={-7} style={{ left: 90, top: 70 }}><div className="pr-digital" style={{ fontSize: 230, color: '#d63b2f', textShadow: '0 0 30px #fff, 0 12px 0 #fff' }}>09:00</div></Slam>
+        <Slam t={t} a={wake + 0.55} r={6} style={{ right: 34, top: 740 }}><h1 style={{ fontSize: 210, textShadow: '0 0 34px #fff, 0 9px 0 #fff' }}>출근이다</h1></Slam>
       </div>
-      {t >= wake && t < wake + 0.12 && <div style={at({ inset: 0, background: '#fff' })} />}
+      {t >= wake && t < wake + 0.07 && <div style={at({ inset: 0, background: '#fff' })} />}
     </div>
   );
 }
 
-/* 2. 번 돈이 실시간으로 */
-const COINS = Array.from({ length: 26 }, (_, i) => ({ x: 60 + ((i * 397) % 1180), a: 0.9 + ((i * 0.137) % 3.2), r: (i * 73) % 360, s: 60 + ((i * 31) % 46) }));
+/* 2. 내 월급이 실시간으로: 책상 위에 세워 둔 진짜 앱 화면 */
+/** 찍어 둔 화면의 첫 시각(14:20:03.03)까지 쌓인 금액과 1초에 쌓이는 금액. 휴대폰 속 숫자와 똑같이 간다 */
+const SEC = 145_095.24 / 28_800;
 function Money({ t }: P) {
-  const won = 78_616.1 + t * 5.04;
-  const phone = eo(seg(t, 0.15, 0.75));
+  const won = (15_600 + 3.028 + Math.round(t * 30) / 30) * SEC;
   return (
-    <div className="pr-scene" style={{ background: 'linear-gradient(120deg,#fff3cf,#ffdcb0)' }}>
-      <div className="pr-dots" />
-      {COINS.map((c, i) => {
-        const k = (t - c.a) / 1.5;
-        if (k < 0 || k > 1) return null;
-        return <div key={i} className="pr-coin" style={{ left: c.x, top: -120 + k * k * 1400, width: c.s, height: c.s, transform: `rotate(${c.r}deg) scaleX(${Math.abs(Math.cos(t * 7 + i))})` }}>₩</div>;
-      })}
-      <Pop t={t} a={0.25} style={{ left: 120, top: 120 }}><Pill c="#e2873a">공지사항</Pill></Pop>
-      <Pop t={t} a={0.45} style={{ left: 116, top: 220 }}><h1>번 돈이</h1></Pop>
-      <Pop t={t} a={0.75} style={{ left: 116, top: 370 }}><h1 style={{ color: '#e2762a' }}>1/100초 단위로</h1></Pop>
-      <Pop t={t} a={1.05} style={{ left: 116, top: 520 }}><h1>쌓여요</h1></Pop>
-      <Pop t={t} a={1.45} from={0.6} style={{ left: 110, top: 730 }}>
-        <div className="pr-won"><small>오늘 번 돈</small>₩ {Math.floor(won).toLocaleString('ko-KR')}<i>.{String(Math.floor((won % 1) * 100)).padStart(2, '0')}</i></div>
+    <div className="pr-scene pr-film">
+      <Clip name="money" t={Math.min(t, 4.96)} style={{ width: 1920, height: 1080, display: 'block' }} />
+      <div style={at({ inset: 0, background: 'linear-gradient(90deg, #2a170b8c, #2a170b4d 46%, transparent 62%)' })} />
+      <Pop t={t} a={0.25} style={{ left: 110, top: 94 }}><Pill c="#e2873a">공지사항</Pill></Pop>
+      <Pop t={t} a={0.45} style={{ left: 106, top: 196 }}><h1>내 월급이</h1></Pop>
+      <Pop t={t} a={0.75} style={{ left: 106, top: 344 }}><h1 style={{ color: '#ffd94a' }}>1/100초 단위로</h1></Pop>
+      <Pop t={t} a={1.05} style={{ left: 106, top: 492 }}><h1>쌓여요</h1></Pop>
+      <Pop t={t} a={1.45} from={0.6} style={{ left: 104, top: 716 }}>
+        <div className="pr-board"><i /><i /><small>오늘 번 돈</small><b>₩ {Math.floor(won).toLocaleString('ko-KR')}<em>.{String(Math.floor((won % 1) * 100)).padStart(2, '0')}</em></b></div>
+        <div className="pr-note">월급 304만 7천 원 기준</div>
       </Pop>
-      <div className="pr-phone" style={{ left: 1290, top: lerp(1200, 70, phone), width: 480, transform: `rotate(${lerp(16, 4, phone)}deg)` }}><Clip name="home" t={Math.min(t, 4.9)} /></div>
-      {t > 2.3 && <Actor c={HAM} action="cheer" x={1760} y={lerp(1500, 1056, back(seg(t, 2.3, 2.7)))} w={350} />}
     </div>
   );
 }
@@ -107,12 +123,14 @@ function Cider({ t }: P) {
   const ham: FrontAction = t < 1.7 ? 'idle' : t < slam ? 'rotten' : t < sip ? 'slam' : 'ahh';
   const zoom = lerp(1, 1.1, eio(seg(t, 1.7, slam))) - (mad ? 0.1 * eo(seg(t, hit, hit + 0.2)) : 0);
   return (
-    <div className="pr-scene" style={{ background: mad ? '#27b3c6' : 'linear-gradient(#eef2f6,#dfe6ee)' }}>
-      {mad && <Rays t={t} a="#4fd0df" x={50} y={62} />}
+    <div className="pr-scene">
+      <div style={at({ inset: 0, transformOrigin: '960px 800px', transform: `scale(${zoom}) ${shake(t, hit, 0.7, 20)}` })}><Place bg="office" /></div>
+      {mad && <div style={at({ inset: 0, background: 'radial-gradient(circle at 50% 66%, #7fe9f2e0, #16a3baf0 62%, #0b7f96)' })} />}
+      {mad && <Glow t={t} a="#ffffff" x={50} y={66} o={1} />}
       <div style={at({ inset: 0, transform: shake(t, hit, 0.7, 42) })}>
         <div style={at({ inset: 0, transformOrigin: '960px 800px', transform: `scale(${zoom})` })}>
           <Actor c={BOSS} action={t < hit ? (t < 1.1 ? 'idle' : 'smug') : 'shock'} x={330} y={1030} w={560} style={mad ? `translateX(${-70 * eo(seg(t, hit, hit + 0.3))}px) rotate(${-9 * eo(seg(t, hit, hit + 0.3))}deg)` : ''} />
-          <Actor c={HAM} action={ham} x={1430} y={1010} w={700} />
+          <Actor c={HAM} action={ham} x={1500} y={1010} w={640} />
         </div>
         <Pop t={t} a={0.35} style={{ right: 130, top: 70, transformOrigin: '90% 100%', display: mad ? 'none' : undefined }}><div className="pr-chat me">이거 제 담당 아닌데요</div></Pop>
         {t > 0.95 && t < 1.35 && <div className="pr-chat" style={at({ left: 130, top: 270, letterSpacing: 10 })}>{'•'.repeat(1 + (Math.floor(t * 9) % 3))}</div>}
@@ -130,17 +148,17 @@ function Cider({ t }: P) {
 /** [영상 속 시각, 시작, 길이, 큰 글자, 확대] */
 export const REEL: [number, number, number, string, number?][] = [
   [4.2, 0, 0.9, '대표님과'],
-  [8.6, 0.9, 0.8, '엘리베이터에', 1.9],
-  [5.12, 1.7, 0.85, '단둘이'],
-  [14.0, 2.55, 1.0, ''],
-  [20.8, 3.55, 1.95, '…퇴사하고 싶다'],
+  [8.27, 0.9, 0.8, '엘리베이터에', 1.9],
+  [5.17, 1.7, 0.85, '단둘이'],
+  [13.6, 2.55, 1.0, '', 1.17],
+  [20.2, 3.55, 1.95, '…퇴사하고 싶다'],
 ];
 function Reel({ t }: P) {
   const [src, a, , text, zoom = 1] = last(REEL, (r) => t >= r[1]);
   const u = t - a;
   return (
     <div className="pr-scene" style={{ background: '#1b1426' }}>
-      <div style={at({ inset: 0, transform: `scale(${zoom * (1.03 + u * 0.035)}) ${shake(t, a, 0.2, 14)}` })}><Clip name="theater" t={Math.min(src + u, 22.6)} style={{ width: 1920, height: 1080, objectFit: 'cover', display: 'block' }} /></div>
+      <div style={at({ inset: 0, transform: `scale(${zoom * (1.03 + u * 0.035)}) ${shake(t, a, 0.2, 14)}` })}><Clip name="theater" t={Math.min(src + u, 22.53)} style={{ width: 1920, height: 1080, objectFit: 'cover', display: 'block' }} /></div>
       <Pop t={t} a={0.3} r={-3} style={{ left: 70, top: 56 }}><div className="pr-tag"><b>퇴근하면</b> 썰 한 편 배달</div></Pop>
       {text && <Slam key={a} t={t} a={a + 0.06} style={{ left: 0, right: 0, bottom: 26, textAlign: 'center' }}><h1 className="pr-cap">{text}</h1></Slam>}
     </div>
@@ -181,8 +199,10 @@ function House({ t }: P) {
   const day = Math.round(lerp(from, to, seg(t, a, next)));
   const hit = 1 + (top ? 0.09 : 0.035) * (1 - eo(seg(t, a, a + 0.22)));
   return (
-    <div className="pr-scene" style={{ background: top ? 'radial-gradient(#ffe9a6,#f0a93a)' : 'linear-gradient(#efe4fb,#fdeccb)' }}>
-      {top && <Rays t={t} a="#fff3b8aa" />}
+    <div className="pr-scene" style={{ background: '#f3dcb0' }}>
+      <Place bg={top ? 'halo' : 'office'} style={{ filter: 'blur(7px)', transform: 'scale(1.06)' }} />
+      {!top && <div style={at({ inset: 0, background: '#fff6e299' })} />}
+      {top && <Glow t={t} a="#ffffff" y={56} o={0.9} />}
       <div style={at({ left: 960 - 190 * 3.5, top: 222, transformOrigin: '50% 50%', transform: `scale(${hit * (top ? 1.02 : 1)}) ${top ? shake(t, a, 0.5, 26) : ''}` })}>
         <div className={`pr-room ${top ? 'top' : ''}`}><Habitat custom={HAM} mood="working" name="" now={new Date('2027-03-16T14:00:00').getTime()} house={lv} /></div>
       </div>
@@ -201,8 +221,9 @@ function House({ t }: P) {
 const CREW: [Customization, FrontAction][] = [[look('rabbit', 'cardigan'), 'cheer'], [look('cat', 'suit'), 'dance'], [HAM, 'cheer'], [look('bird', 'scarf'), 'dance'], [look('lop'), 'cheer']];
 function End({ t }: P) {
   return (
-    <div className="pr-scene" style={{ background: 'linear-gradient(#d9f3e6,#fff3d2)' }}>
-      <Rays t={t} a="#ffffff66" y={60} />
+    <div className="pr-scene" style={{ background: '#bfe3fb' }}>
+      <Place bg="building" style={{ transform: `scale(${1.04 + 0.03 * eio(seg(t, 0, 3.8))})`, transformOrigin: '50% 70%' }} />
+      <div style={at({ inset: 0, background: 'linear-gradient(#fffdf5e6, #fffdf5c9 38%, #fffdf500 62%)' })} />
       {CREW.map(([c, action], i) => {
         const a = 0.15 + [0.22, 0.1, 0, 0.16, 0.28][i];
         const k = seg(t, a, a + 0.5);
@@ -253,7 +274,7 @@ export function Promo() {
 export const CUES: { at: number; sfx: string; dur?: number }[] = [
   { at: 1.42, sfx: 'ding' }, { at: 1.44, sfx: 'buzz', dur: 0.4 }, { at: 1.44, sfx: 'slam' }, { at: 1.97, sfx: 'thump' },
   ...[T.money, T.cider, T.theater, T.dragon, T.house, T.end].map((a) => ({ at: a, sfx: 'rustle', dur: 0.4 })),
-  ...[0.45, 0.75, 1.05].map((a) => ({ at: T.money + a, sfx: 'pop' })), { at: T.money + 1.45, sfx: 'chime' }, ...COINS.map((c) => ({ at: T.money + c.a + 1.1, sfx: 'clink' })).filter((c) => c.at < T.cider),
+  ...[0.45, 0.75, 1.05].map((a) => ({ at: T.money + a, sfx: 'pop' })), { at: T.money + 1.45, sfx: 'chime' }, ...Array.from({ length: 24 }, (_, i) => ({ at: T.money + 1.7 + i * 0.12, sfx: 'tick' })).filter((c) => c.at < T.cider),
   { at: T.cider + 0.35, sfx: 'pop' }, { at: T.cider + 1.35, sfx: 'pop' }, { at: T.cider + 1.75, sfx: 'sting' }, { at: T.cider + 3.7, sfx: 'slam' }, { at: T.cider + 3.7, sfx: 'crash' }, { at: T.cider + 4.12, sfx: 'thump' }, { at: T.cider + 4.85, sfx: 'twinkle' },
   ...REEL.map((r, i) => ({ at: T.theater + r[1] + 0.06, sfx: i === 3 ? 'crumple' : i === 4 ? 'sad' : 'thump' })),
   ...[0.2, 0.4, 0.6].map((d) => ({ at: T.dragon + d, sfx: 'pop' })), { at: T.dragon + 0.97, sfx: 'crash' }, { at: T.dragon + 1.34, sfx: 'slam' }, { at: T.dragon + 1.36, sfx: 'thump' }, { at: T.dragon + 2.02, sfx: 'crash' }, { at: T.dragon + 2.06, sfx: 'slam' }, { at: T.dragon + 2.8, sfx: 'wind', dur: 1.7 }, { at: T.dragon + 4.75, sfx: 'sad' },

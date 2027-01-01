@@ -9,7 +9,7 @@ export async function open(b, path, { w, h, s = 1, before, at = T0 } = {}) {
   p.on('pageerror', (e) => console.log('ERR', path, e.message));
   await p.route(/github\.io/, (r) => r.abort());
   if (before) await before(p);
-  await p.clock.install({ time: at }); await p.clock.pauseAt(at + 10);
+  await p.clock.install({ time: at - 5000 }); await p.clock.pauseAt(at + 10); // 여유 5초: 컴퓨터가 바빠도 안 끊긴다
   await p.addInitScript(() => {
     const born = new Map(); let now = 0;
     window.__sync = (dt) => {
@@ -25,3 +25,9 @@ export async function open(b, path, { w, h, s = 1, before, at = T0 } = {}) {
   return p;
 }
 export async function step(p, ms) { await p.clock.runFor(ms); await p.evaluate((d) => window.__sync(d), ms); }
+
+/** 크게 찍어도 선명하게: 앱에 넣으려고 줄이기 전의 그림(promo-hi.mjs)으로 바꿔 준다 */
+export async function hiArt(p) {
+  const give = (dir) => (r) => { if (r.request().resourceType() !== 'image') return r.continue(); const f = `${S}/hi2/${dir}/${new URL(r.request().url()).pathname.split('/').pop()}`; return fs.existsSync(f) ? r.fulfill({ path: f, contentType: 'image/webp' }) : r.continue(); };
+  await p.route(/\/fur\/\d+\/[\w-]+\.webp/, give('fur')); await p.route(/\/assets\/paint\/[\w-]+\.webp/, give('paint'));
+}

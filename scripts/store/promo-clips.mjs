@@ -1,10 +1,10 @@
-import { chromium, open, step, S } from './promo-rec.mjs'; import fs from 'fs';
+import { chromium, hiArt, open, step, S } from './promo-rec.mjs'; import fs from 'fs';
 const only = process.argv[2]; const FPS = 30;
-const hi = async (p) => { await p.route(/\/fur\/1\/(\w+-natural-\w+)\.webp/, (r) => { const f = `${S}/hi/${r.request().url().match(/(\w+-natural-\w+)\.webp/)[1]}.webp`; return fs.existsSync(f) ? r.fulfill({ path: f, contentType: 'image/webp' }) : r.continue(); }); };
+const hi = hiArt;
 const b = await chromium.launch();
 /** from~to(초) 구간만 찍고 나머지는 시계만 돌린다 */
 const rec = async (p, name, from, to, clip) => { fs.mkdirSync(`${S}/clip/${name}`, { recursive: true }); const a = Math.round(from * FPS), e = Math.round(to * FPS); for (let i = 0; i <= e; i++) { await step(p, i % 3 ? 33 : 34); if (i >= a) await p.screenshot({ path: `${S}/clip/${name}/${String(i).padStart(4, '0')}.jpg`, type: 'jpeg', quality: 92, clip }); } };
-const theater = (a, z) => async () => { const p = await open(b, '?theater=ceo-lift&color=natural', { w: 1024, h: 624, s: 1.6, before: hi }); await p.waitForTimeout(500); await rec(p, 'theater', a, z, { x: 9, y: 55, width: 1006, height: 562 }); };
+const theater = (a, z) => async () => { const p = await open(b, '?theater=ceo-lift&color=natural', { w: 1024, h: 624, s: 1.6, before: hi }); await p.waitForTimeout(5000); /* 그림이 다 준비되고 나서 시작해야 장면 시각이 늘 같다 */ await rec(p, 'theater', a, z, { x: 9, y: 55, width: 1006, height: 562 }); };
 /** 드래곤 소각을 처음부터 끝까지: 월요일을 적고 → 강림 → 꾹 눌러 태우기 → 소멸 (장면이 바뀐 때를 찍어 알려 준다) */
 const dragon = async () => {
   const gl = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
@@ -20,7 +20,8 @@ const dragon = async () => {
   await gl.close();
 };
 const jobs = {
-  th1: theater(4.15, 6.4), th2: theater(8.55, 9.5), th3: theater(18.15, 19), th4: theater(13.95, 15.2), th5: theater(20.75, 22.95),
+  // 썰 한 편을 통째로 (Promo.tsx의 REEL이 여기서 잘라 쓴다)
+  theater: theater(4.1, 23.4),
   dragon,
   home: async () => {
     const KEY = '2027-03-16';

@@ -5,9 +5,10 @@ import sys,os,json,re,time; sys.path.insert(0,os.path.dirname(os.path.abspath(__
 from house import *
 import scene, house, eng, items, rooms, stage, pencil
 from multiprocessing import Pool
-OUT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'../../src/assets/paint')
+OUT=os.environ.get('PAINT_OUT') or os.path.join(os.path.dirname(os.path.abspath(__file__)),'../../src/assets/paint')
+HI=bool(os.environ.get('PAINT_OUT')) # 영상용: 줄이지 않고 그린 크기 그대로 다른 폴더에 내보낸다
 J={}
-def add(n,box,fn,org=(0,0),k=1.,px=3.,lux=False,q=86): J[n]=(box,fn,org,k,px,lux,q)
+def add(n,box,fn,org=(0,0),k=1.,px=3.,lux=False,q=86): J[n]=(box,fn,org,k,max(px,eng.S) if HI and not n.startswith('pay-') and n[3:] not in stage.BG else px,lux,92 if HI else q)
 # 벽·바닥 (CSS 배경)
 for k in FLOORS: add('floor-'+k,(0,0,TW,30),lambda c,k=k: floor(c,k))
 add('floor-plank',(0,0,TW,30),plank); add('floor-marble',(0,0,TW,30),lambda c: marble(c,False)); add('floor-gold',(0,0,TW,30),lambda c: marble(c,True)); add('carpet',(0,0,TW,16),carpet)
@@ -78,6 +79,6 @@ if __name__=='__main__':
             else: B[n]=b
     if any(n.startswith('pay-') for n in ns):
         for n,fn in(('pay-page',pencil.page),('pay-grain',pencil.grain_)): t,b,px=fn(); webp(t,f'{OUT}/{n}.webp',84); B[n]=list(b)
-    if any(n.startswith('st-') for n in ns): # 배경 바깥을 이어 칠할 색
+    if not HI and any(n.startswith('st-') for n in ns): # 배경 바깥을 이어 칠할 색
         E={k:['#%02x%02x%02x'%tuple(int(v) for v in r[::-1]) for r in(lambda a:(a[:4].mean((0,1)),a[-4:].mean((0,1))))(cv2.imread(f'{OUT}/st-{k}.webp'))] for k in stage.BG}; json.dump(E,open(f'{OUT}/stage.json','w'),separators=(',',':'))
     json.dump(dict(sorted(B.items())),open(bp,'w'),separators=(',',':')); print(len(ns),round(time.time()-t0,1),'s',sum(os.path.getsize(f'{OUT}/{f}') for f in os.listdir(OUT))//1024,'KB')

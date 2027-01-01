@@ -19,7 +19,7 @@ def one(a):
     eyes={'body':[(41,67.5-12),(79,67.5-12)],'side':[(95,61-14)]}.get(part,[])
     for ex,ey in eyes: c=c*(1-(np.exp(-(((X-ex)/6.8)**2+((Y-ey)/7.2)**2))*.22)[...,None]*np.array([.35,.72,.78],np.float32))
     if part=='ear' and sp!='cat': k=np.exp(-(((X-t.shape[1]/sz/2)/7)**2+((Y-t.shape[0]/sz*.56)/8)**2))*t[...,3]; c=1-(1-c)*(1-np.array([1,.42,.34],np.float32)*(k*.16)[...,None])
-    webp(down(np.dstack([c,t[...,3]]),t.shape[1]//2,t.shape[0]//2),f'{out}/{n}.webp',84)
+    z=1 if os.environ.get('PAINT_OUT') else 2; webp(down(np.dstack([c,t[...,3]]),t.shape[1]//z,t.shape[0]//z),f'{out}/{n}.webp',84 if z==2 else 92)
 if __name__=='__main__':
     from multiprocessing import Pool
     cv2.setNumThreads(1); fs=sorted(glob.glob(sys.argv[1]+'/*.png'))

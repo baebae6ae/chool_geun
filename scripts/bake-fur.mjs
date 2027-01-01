@@ -12,7 +12,8 @@ import { createServer } from 'vite';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const want = process.argv[2] ?? '';
 const version = readFileSync('src/components/hamster/looks.ts', 'utf-8').match(/FUR_VERSION = (\d+)/)[1];
-const dir = `public/fur/${version}`;
+// FUR_OUT: 영상용으로 줄이지 않은 그림을 다른 폴더에 (PAINT_OUT과 함께 쓴다)
+const dir = process.env.FUR_OUT ?? `public/fur/${version}`;
 mkdirSync(dir, { recursive: true });
 const raw = mkdtempSync(`${tmpdir()}/fur-`);
 const server = await createServer({ server: { port: 5191 }, logLevel: 'error' });

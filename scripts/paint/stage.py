@@ -2,7 +2,7 @@
 좌표는 src/components/theater/Backdrops.tsx의 400x300 그대로, 바닥선 y=228"""
 from house import *
 import scene, eng
-P=2; BX=(-130,-370,660,840); FL=228
+import os; P=5 if os.environ.get('PAINT_OUT') else 2; BX=(-130,-370,660,840); FL=228
 INK='#5a4636'; INKS=('#7a5040','#6b3f31','#7a5a3c','#6b4a3a',INK,'#2d2018')
 def G():
     return np.meshgrid(BX[0]+(np.arange(BX[2]*P,dtype=np.float32)+.5)/P,BX[1]+(np.arange(BX[3]*P,dtype=np.float32)+.5)/P)

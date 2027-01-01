@@ -1,5 +1,5 @@
 /** 홍보 영상 찍기. node scripts/store/promo.mjs still 1,2,3 → 확인용 그림 / node scripts/store/promo.mjs frames → 전체 프레임 / node scripts/store/promo.mjs audio → 효과음 wav */
-import { chromium, open, step, S } from './promo-rec.mjs'; import fs from 'fs';
+import { chromium, hiArt, open, step, S } from './promo-rec.mjs'; import fs from 'fs';
 const [mode, arg] = process.argv.slice(2); const FPS = 30;
 // SHORTS=toilet|meeting|second|coffee 이면 세로 쇼츠(src/dev/Shorts.tsx)를 찍는다
 const N0 = process.env.SHORTS;
@@ -7,9 +7,10 @@ const V = N0 ? { q: `?shorts=hold&v=${N0}`, w: 1080, h: 1920, cues: '/src/dev/Sh
 const before = async (p) => {
   await p.route(/\/pclip\//, (r) => { const f = `${S}/clip/${r.request().url().split('/pclip/')[1]}`; return fs.existsSync(f) ? r.fulfill({ path: f, contentType: 'image/jpeg' }) : (console.log('없음', f), r.fulfill({ status: 404 })); });
   await p.route(/\/pf\/Jua\.ttf/, (r) => r.fulfill({ path: `${S}/fonts/Jua.ttf`, contentType: 'font/ttf' }));
-  await p.route(/\/fur\/1\/(\w+-natural-\w+)\.webp/, (r) => { const f = `${S}/hi/${r.request().url().match(/(\w+-natural-\w+)\.webp/)[1]}.webp`; return fs.existsSync(f) ? r.fulfill({ path: f, contentType: 'image/webp' }) : r.continue(); });
+  await hiArt(p);
 };
-const ready = (p) => p.evaluate(async () => { await document.fonts.ready; await Promise.all([...document.images].map((i) => (i.complete ? i.decode?.().catch(() => {}) : new Promise((r) => { i.onload = i.onerror = r; })))); });
+// 캐릭터는 털 그림이 다 준비돼야 나타난다(hs-wait). SVG 속 그림(image)도 기다린다
+const ready = async (p) => { for (let i = 0; i < 300 && (await p.$('.hs-wait')); i++) await p.waitForTimeout(10); await p.evaluate(async () => { const had = (window.__had ??= new Set()); await Promise.all([...document.querySelectorAll('svg image')].map((e) => e.getAttribute('href')).filter((u) => u && !had.has(u) && had.add(u)).map((u) => { const im = new Image(); im.src = u; (window.__keep ??= []).push(im); return im.decode().catch(() => {}); })); await document.fonts.ready; await Promise.all([...document.images].map((i) => (i.complete ? i.decode?.().catch(() => {}) : new Promise((r) => { i.onload = i.onerror = r; })))); }); };
 const b = await chromium.launch();
 const p0 = await b.newPage(); await p0.goto('http://localhost:5179/?gallery&medals');
 const END = N0 ? await p0.evaluate(async (v) => (await import('/src/dev/Shorts.tsx')).VIDEOS[v].stop, N0) : 32.2; await p0.close();
@@ -33,7 +34,7 @@ if (mode === 'audio') {
   const N = Math.round(END * FPS), W = 4;
   const t0 = Date.now();
   await Promise.all(Array.from({ length: W }, async (_, w) => {
-    const p = await open(b, V.q, { w: V.w, h: V.h, s: stills ? 0.5 : 1, before }); for (let k = 0; k < 100 && !(await p.$('.pr')); k++) { await p.waitForTimeout(60); await step(p, 100); } await ready(p);
+    const p = await open(b, V.q, { w: V.w, h: V.h, s: stills ? 0.5 : 1, before }); for (let k = 0; k < 200 && !(await p.evaluate(() => !!window.__promo && !!document.querySelector('.pr'))); k++) { await p.waitForTimeout(60); await step(p, 100); } await ready(p);
     // 프레임 번호 = 가짜 시계로 흐른 시간. 구간을 나눠 맡고 앞부분은 시계만 돌린다
     const want = stills ? stills.filter((_, i) => i % W === w).map((s) => Math.round(s * FPS)) : Array.from({ length: Math.ceil(N / W) }, (_, i) => Math.floor((w * N) / W) + i).filter((i) => i < Math.floor(((w + 1) * N) / W) && (!only || (i >= only[0] && i <= only[1])));
     const set = new Set(want), lastF = Math.max(...want);

@@ -13,8 +13,11 @@
 
 장면 구성은 `src/dev/Promo.tsx` (`?promo`로 바로 볼 수 있다. 앱 장면은 아래 2번을 해야 나온다). 효과음은 월급날 연출 소리를 그대로 쓰고 배경음악은 없다.
 
-1. `mkdir -p $STORE_ART/hi $STORE_ART/clip && node scripts/store/promo-hi.mjs` — 크게 확대해도 깨끗한 털
-2. `node scripts/store/promo-clips.mjs` — 앱 장면(썰 극장·드래곤·홈) 찍기
+배경은 앱에 그려 둔 장소(썰 극장 세트)를 그대로 쓰고, 월급 장면은 아래 「휴대폰 쇼츠」와 같은 방법으로 찍은 진짜 앱 화면이다. 돈 버는 앱으로 보이지 않게 동전을 뿌리거나 "벌었다"고 말하지 않는다.
+
+1. `mkdir -p $STORE_ART/clip && node scripts/store/promo-hi.mjs` — 크게 확대해도 깨끗한 그림 (앱 그림을 줄이기 전 크기로 `$STORE_ART/hi2`에. 앱 그림이 바뀌면 다시)
+2. `node scripts/store/promo-clips.mjs theater,dragon` — 앱 장면 찍기. 이야기 속도가 바뀌면 `Promo.tsx`의 `REEL`(잘라 쓰는 시각)도 맞춘다
+   월급 장면: `node scripts/store/film/clips.mjs promo && V=promo node scripts/store/film/film.mjs frames 32 && ln -s $STORE_ART/film/out-promo $STORE_ART/clip/money`
 3. `node scripts/store/promo.mjs still 1,5,9` — 원하는 초만 확인
 4. `node scripts/store/promo.mjs frames && node scripts/store/promo.mjs audio`
 5. `ffmpeg -framerate 30 -i $STORE_ART/frames/%04d.jpg -i $STORE_ART/promo.wav -vf "scale=in_range=pc:out_range=tv:out_color_matrix=bt709,format=yuv420p" -color_range tv -colorspace bt709 -color_primaries bt709 -color_trc bt709 -c:v libx264 -crf 22 -preset medium -c:a aac -b:a 160k -shortest -movflags +faststart store/promo-video-1080p.mp4`
@@ -26,6 +29,8 @@
 - 언제나 중심 기능(내 월급을 시간으로 계산해 실시간으로 본다)이 주인공. 드래곤·썰 같은 재미 기능은 양념으로만.
 - 돈을 벌어 주는 앱으로 보이면 안 된다. 숫자판에는 "○○분 치 월급"과 기준 월급을 적는다.
 - 마지막 말이 첫 말로 이어져 한 문장이 된다. 말줄임표는 붙이지 않는다.
+
+(지금 쓰는 쇼츠는 아래 「휴대폰 쇼츠」다. 이 방식은 예전 것)
 
 홍보 영상 1번까지 해 둔 뒤 (편마다 `V=toilet` 처럼 바꿔 가며):
 
@@ -40,7 +45,7 @@
 
 - `videos.mjs` 네 편(toilet·meeting·second·coffee)의 대본: 장면·자막·카메라·효과음 / `film.frag` 휴대폰·소품·장소·빛 / `clips.mjs` 앱 화면 녹화 / `film.mjs` 찍기
 - 앱 화면은 지어내지 않는다. 시계를 빨리 돌려 진짜로 일어나는 일만 찍는다 (커피값을 정해 두고 9시 15분이 되면 "다 벌었어요!"로 바뀌는 것도 진짜 화면).
-- 마지막 장면(`loop`)의 끝 시각 = 첫 장면의 시작 시각. 장면 길이를 바꾸면 `clips.mjs`에서 시작 시각도 맞춘다.
+- 마지막 장면(`loop`)의 끝 시각 = 첫 장면의 시작 시각. 두 장면은 `clips.mjs`에서 끊지 않고 한 번에 찍어 햄스터 자세까지 이어진다 (`toilet`·`m1`·`s1`·`c1`은 각 loop 장면을 다시 찍으면 따라온다). 장면 길이를 바꾸면 `clips.mjs`에서 시작 시각도 맞춘다.
 
 1. 개발 서버를 켜고 `node scripts/store/film/clips.mjs` (일부만: `clips.mjs c1,loop`)
 2. `V=toilet node scripts/store/film/film.mjs still 0.9,6.4,12 40` — 확인

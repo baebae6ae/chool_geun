@@ -1,10 +1,10 @@
 /** 쇼츠 「월급 미터기」에 쓸 홈 화면을 세로로 찍는다. sm1: 돈이 실시간으로 오르는 오후 2시 20분 / sm3: 갖고 싶은 것을 정해 둔 화면 / sm2: 9시부터 6시까지 빨리감기(지폐가 쌓인다) → 퇴근 */
-import { chromium, open, step, S } from './promo-rec.mjs'; import fs from 'fs';
+import { chromium, hiArt, open, step, S } from './promo-rec.mjs'; import fs from 'fs';
 const seedState = (goal) => {
   const sched = { workStart: '09:00', workEnd: '18:00', lunchStart: '12:00', lunchEnd: '13:00' };
   localStorage.setItem('hamster-worklog:v1', JSON.stringify({ version: 1, seed: 28, whatsNew: 99, houseSeen: 9, paydaySeen: '2027-02-25', chat: { '2027-03-16': { doneAt: 1 } }, bond: { hearts: 150 }, settings: { salary: 3047000, payday: 25, monthWorkDays: 21, weekendWork: false, holidaysOff: true, ...sched, hamsterName: '도토리', notifications: false }, custom: { species: 'hamster', color: 'natural', outfit: 'tie', glasses: false, hat: 'none', hand: 'none', laptop: true, mug: true, deco: 'plant', bg: 'default' }, days: {}, collection: {}, achievements: {}, notif: { date: '', count: 0 }, ...(goal ? { goal } : {}) }));
 };
-const hi = (p) => p.route(/\/fur\/1\/(\w+-natural-\w+)\.webp/, (r) => { const f = `${S}/hi/${r.request().url().match(/(\w+-natural-\w+)\.webp/)[1]}.webp`; return fs.existsSync(f) ? r.fulfill({ path: f, contentType: 'image/webp' }) : r.continue(); });
+const hi = hiArt;
 const b = await chromium.launch(); const t0 = Date.now();
 async function rec(name, hm, warm, frames, tick, goal) {
   const p = await open(b, '', { w: 432, h: 768, s: 2.5, at: new Date(`2027-03-16T${hm}`).getTime(), before: async (p) => { await hi(p); await p.addInitScript(seedState, goal); } });

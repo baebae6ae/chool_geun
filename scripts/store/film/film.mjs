@@ -1,5 +1,5 @@
 /** 휴대폰 영상: 진짜 앱 화면(clips.mjs)을 진짜 같은 책상·화장실에 놓고 찍는다.
- *  V=toilet|meeting|second|coffee node film.mjs still 0,1.5,3 [횟수] / node film.mjs frames [횟수] [처음-끝]  → $STORE_ART/film/{still,out}-$V */
+ *  V=toilet|meeting|second|coffee|promo node film.mjs still 0,1.5,3 [횟수] / node film.mjs frames [횟수] [처음-끝]  → $STORE_ART/film/{still,out}-$V */
 import { chromium, S } from '../promo-rec.mjs'; import fs from 'fs';
 import { shotAt, VIDEOS } from './videos.mjs';
 const NAME = process.env.V ?? 'toilet', VID = VIDEOS[NAME], END = VID.end, CUES = VID.cues;
@@ -55,12 +55,12 @@ await p.evaluate(async ([frag, W, H]) => {
     for (const pass of [0, 1]) { const w = pass ? W : LW, h = pass ? H : LH; g.activeTexture(g.TEXTURE1); g.bindTexture(g.TEXTURE_2D, pass ? LT : null); g.activeTexture(g.TEXTURE0); g.bindFramebuffer(g.FRAMEBUFFER, pass ? null : FB); g.viewport(0, 0, w, h); g.uniform2f(U('R'), w, h); g.uniform1i(U('PASS'), pass); for (let y = 0; y < h; y += 128) { g.scissor(0, y, w, 128); g.drawArrays(g.TRIANGLES, 0, 3); g.finish(); } }
     x.globalAlpha = 1; x.drawImage(c, 0, 0); const K = W / 1080; x.save(); x.scale(K, K);
     // 글자: 진짜 영상 자막처럼 굵고 단순하게
-    { const gr = x.createLinearGradient(0, 0, 0, 800); gr.addColorStop(0, 'rgba(24,15,10,.10)'); gr.addColorStop(.42, 'rgba(24,15,10,.20)'); gr.addColorStop(1, 'rgba(24,15,10,0)'); x.fillStyle = gr; x.fillRect(0, 0, 1080, 800); }
+    if (s.text.length || s.tag) { const gr = x.createLinearGradient(0, 0, 0, 800); gr.addColorStop(0, 'rgba(24,15,10,.10)'); gr.addColorStop(.42, 'rgba(24,15,10,.20)'); gr.addColorStop(1, 'rgba(24,15,10,0)'); x.fillStyle = gr; x.fillRect(0, 0, 1080, 800); }
     x.textAlign = 'center'; x.textBaseline = 'alphabetic';
     for (const l of s.text) { x.save(); x.globalAlpha = l.o; x.translate(540, l.y + l.dy); x.scale(l.z, l.z); x.font = `${l.w ?? 800} ${l.size}px Pre`; x.letterSpacing = `${-l.size * .035}px`; x.shadowColor = 'rgba(25,12,4,.55)'; x.shadowBlur = 26 * K; x.shadowOffsetY = 4 * K; x.fillStyle = l.c ?? '#fff'; x.fillText(l.s, 0, 0); x.shadowBlur = 6 * K; x.shadowOffsetY = 2 * K; x.fillText(l.s, 0, 0); x.restore(); }
     if (s.tag) { const k = s.tag; x.save(); x.globalAlpha = k.o; x.translate(540, 360 + k.dy); x.scale(k.z, k.z); x.letterSpacing = '-4px'; x.font = '800 104px Pre'; const w = x.measureText('월급 햄스터').width, L = -(w + 190) / 2; x.shadowColor = 'rgba(25,12,4,.5)'; x.shadowBlur = 26 * K; x.save(); x.beginPath(); x.roundRect(L, -84, 160, 160, 38); x.fillStyle = '#fff'; x.fill(); x.shadowColor = 'transparent'; x.clip(); x.drawImage(icon, L, -84, 160, 160); x.restore(); x.textAlign = 'left'; x.fillStyle = '#fff'; x.fillText('월급 햄스터', L + 190, 12); x.font = '600 44px Pre'; x.letterSpacing = '-1px'; x.fillText('내 월급 실시간 계산 앱', L + 193, 72); x.restore(); }
     x.restore(); return o.toDataURL('image/jpeg', q);
   };
-}, [fs.readFileSync(new URL('./film.frag', import.meta.url), 'utf8'), still ? 720 : 1080, still ? 1280 : 1920]);
+}, [fs.readFileSync(new URL('./film.frag', import.meta.url), 'utf8'), ...(VID.land ? (still ? [1280, 720] : [1920, 1080]) : still ? [720, 1280] : [1080, 1920])]);
 for (const i of list) { const shot = shotAt(VID, i / FPS, FPS, len); const u = await p.evaluate(([s, n, e, q]) => window.shot(s, n, e, q), [shot, SPP, i + 1, still ? .9 : .96]); fs.writeFileSync(`${dir}/${String(i).padStart(4, '0')}.jpg`, Buffer.from(u.split(',')[1], 'base64')); if (still || i % 30 === 0) console.log(i, Date.now() - t0, 'ms'); }
 await b.close();

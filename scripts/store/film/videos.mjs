@@ -91,6 +91,9 @@ export const VIDEOS = {
   },
 };
 
+/** 가로 홍보 영상(src/dev/Promo.tsx)의 월급 장면: 휴대폰은 오른쪽, 글자 자리는 왼쪽. 글자는 Promo가 얹는다 */
+VIDEOS.promo = { end: 5, land: true, cues: [], scenes: [sc(0, 5, 'promo', 3, day(.36), [[-.52, 1.50, 3.9], [-.62, .93, 0]], [[-.34, 1.42, 3.35], [-.57, .98, 0]], () => [])] };
+
 const cam = (s, t) => {
   const k = eio(seg(t, 0, s.d)), c = mv(s.from[0], s.to[0], k), g = mv(s.from[1], s.to[1], k), T = t + s.a;
   // 첫 장면의 처음과 마지막 장면의 끝은 손떨림이 없어야 이어진다
