@@ -290,7 +290,7 @@ await step('위젯에 상태 넘기기', async () => {
 
 const widgetShots = [];
 await step('위젯 미리보기 (상태별)', async () => {
-  // 앞으로 2주 중 첫 근무일과 첫 쉬는 날을 골라 시각별로 그려 본다
+  // 앞으로 60일 중 첫 근무일과 첫 쉬는 날을 골라 시각별로 그려 본다
   const plan = await ev(`(() => {
     const tl = JSON.parse(window.__widgetDebug.timeline(Date.now()));
     const work = tl.find((e) => e.label === '퇴근까지' && e.img === 'type');

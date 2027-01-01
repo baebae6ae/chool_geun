@@ -1,6 +1,6 @@
 /**
  * 안드로이드 홈 화면 위젯과 앱을 잇는다.
- * 앱 상태가 바뀔 때마다 앞으로 2주 치 위젯 상태와 (꾸미기가 바뀌었으면) 캐릭터 그림을 네이티브 쪽에 넘긴다.
+ * 앱 상태가 바뀔 때마다 앞으로 60일 치 위젯 상태와 (꾸미기가 바뀌었으면) 캐릭터 그림을 네이티브 쪽에 넘긴다.
  * 웹·PWA에서는 아무것도 하지 않는다.
  */
 import { Capacitor, registerPlugin } from '@capacitor/core';
@@ -20,8 +20,10 @@ interface WidgetBridgePlugin {
 const WidgetBridge = registerPlugin<WidgetBridgePlugin>('WidgetBridge');
 const enabled = isNative && Capacitor.getPlatform() === 'android';
 
-const POSE: Record<WidgetPose, { pose: Pose; tired?: boolean }> = {
+const POSE: Record<WidgetPose, { pose: Pose; tired?: boolean; zzz?: string }> = {
   sleep: { pose: { pose: 'side', action: 'sleep' } },
+  // 밤 배경은 어두워서 zZ를 밝게
+  sleepNight: { pose: { pose: 'side', action: 'sleep' }, zzz: '#fff6e0' },
   yawn: { pose: { pose: 'front', action: 'yawn' } },
   type: { pose: { pose: 'front', action: 'type' } },
   nibble: { pose: { pose: 'front', action: 'nibble' } },
@@ -34,12 +36,12 @@ const POSE: Record<WidgetPose, { pose: Pose; tired?: boolean }> = {
 };
 
 const IMG_KEY = 'hamster-widget-img';
-const IMG_VERSION = 3;
+const IMG_VERSION = 4;
 
 async function renderImages(custom: Customization): Promise<Record<string, string>> {
   const { posePng } = await import('./shareCard');
   const out: Record<string, string> = {};
-  for (const p of WIDGET_POSES) out[p] = await posePng(custom, POSE[p].pose, 220, POSE[p].tired);
+  for (const p of WIDGET_POSES) out[p] = await posePng(custom, POSE[p].pose, 220, POSE[p].tired, POSE[p].zzz);
   return out;
 }
 

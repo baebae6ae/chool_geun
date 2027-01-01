@@ -9,7 +9,13 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
+import android.graphics.Typeface;
 import android.os.SystemClock;
+import android.text.SpannableString;
+import android.text.Spanned;
+import android.text.style.ForegroundColorSpan;
+import android.text.style.RelativeSizeSpan;
+import android.text.style.StyleSpan;
 import android.view.View;
 import android.widget.RemoteViews;
 
@@ -181,6 +187,17 @@ public final class WidgetRenderer {
         if (!wide) {
             v.setTextViewText(R.id.widget_status, e.optString("status", ""));
             v.setTextColor(R.id.widget_status, sub);
+            // 번 돈이 있으면 상태 한 줄 대신 돈을 보여 준다 (출근 전처럼 돈이 아닌 값은 넣지 않는다)
+            JSONObject earned = e.optJSONObject("side");
+            String won = earned == null ? "" : valueOf(earned, now);
+            if (won.startsWith("₩")) {
+                SpannableString line = new SpannableString(earned.optString("label", "") + "  " + won);
+                int from = line.length() - won.length();
+                line.setSpan(new RelativeSizeSpan(1.5f), from, line.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                line.setSpan(new StyleSpan(Typeface.BOLD), from, line.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                line.setSpan(new ForegroundColorSpan(valueColor(earned, dark, ink)), from, line.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                v.setTextViewText(R.id.widget_status, line);
+            }
             return v;
         }
 
@@ -202,26 +219,31 @@ public final class WidgetRenderer {
         v.setViewVisibility(R.id.widget_side, View.VISIBLE);
         v.setTextViewText(R.id.widget_side_label, side.optString("label", ""));
         v.setTextColor(R.id.widget_side_label, sub);
-        String value = side.optString("value", "");
-        JSONObject money = side.optJSONObject("money");
-        if (money != null) {
-            double val = money.optDouble("base", 0)
-                    + money.optDouble("perMin", 0) * Math.max(0, now - money.optDouble("at", now)) / 60_000.0;
-            val = Math.min(val, money.optDouble("cap", val));
-            value = "₩ " + NumberFormat.getIntegerInstance(Locale.KOREA).format((long) Math.floor(val));
-        }
-        v.setTextViewText(R.id.widget_side_value, value);
-        String tone = side.optString("tone", "normal");
-        int valueColor = ink;
-        if (tone.equals("red")) valueColor = dark ? 0xFFFF8A7A : 0xFFC9372C;
-        else if (tone.equals("green")) valueColor = dark ? 0xFFB9F0A0 : 0xFF3F7C4B;
-        v.setTextColor(R.id.widget_side_value, valueColor);
+        v.setTextViewText(R.id.widget_side_value, valueOf(side, now));
+        v.setTextColor(R.id.widget_side_value, valueColor(side, dark, ink));
         String note = side.optString("note", "");
         if (side.optBoolean("stamp", false)) note = hm(now) + " 기준 · " + note;
         v.setTextViewText(R.id.widget_side_note, note);
         v.setTextColor(R.id.widget_side_note, sub);
         v.setViewVisibility(R.id.widget_side_note, note.isEmpty() ? View.GONE : View.VISIBLE);
         return v;
+    }
+
+    /** 번 돈 칸의 값. 쌓이는 중이면 지금 시각의 금액을 계산한다 */
+    private static String valueOf(JSONObject side, long now) {
+        JSONObject money = side.optJSONObject("money");
+        if (money == null) return side.optString("value", "");
+        double val = money.optDouble("base", 0)
+                + money.optDouble("perMin", 0) * Math.max(0, now - money.optDouble("at", now)) / 60_000.0;
+        val = Math.min(val, money.optDouble("cap", val));
+        return "₩ " + NumberFormat.getIntegerInstance(Locale.KOREA).format((long) Math.floor(val));
+    }
+
+    private static int valueColor(JSONObject side, boolean dark, int ink) {
+        String tone = side.optString("tone", "normal");
+        if (tone.equals("red")) return dark ? 0xFFFF8A7A : 0xFFC9372C;
+        if (tone.equals("green")) return dark ? 0xFFB9F0A0 : 0xFF3F7C4B;
+        return ink;
     }
 
     private static String hm(long t) {

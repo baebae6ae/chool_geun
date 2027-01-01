@@ -35,16 +35,16 @@ describe('위젯 타임라인', () => {
     expect(at(tl, atTime(DAY, '09:10')).img).toBe('yawn');
     expect(at(tl, atTime(DAY, '10:00'))).toMatchObject({ img: 'type', label: '퇴근까지' });
     expect(at(tl, atTime(DAY, '12:30'))).toMatchObject({ img: 'nibble' });
-    expect(at(tl, atTime(DAY, '12:30')).side.money?.perMin).toBe(0);
+    expect(at(tl, atTime(DAY, '12:30')).side!.money?.perMin).toBe(0);
     expect(at(tl, atTime(DAY, '17:45')).img).toBe('typeFast');
     expect(at(tl, atTime(DAY, '19:00'))).toMatchObject({ theme: 'night', big: '퇴근 완료', img: 'meal' });
     expect(at(tl, atTime(DAY, '21:00'))).toMatchObject({ big: '퇴근 완료', img: 'phone' });
-    expect(at(tl, atTime(DAY, '23:30'))).toMatchObject({ big: '퇴근 완료', img: 'sleep' });
+    expect(at(tl, atTime(DAY, '23:30'))).toMatchObject({ big: '퇴근 완료', img: 'sleepNight' });
   });
 
   it('돈은 구간 시작 금액에서 분당 금액만큼 늘고, 다음 구간 금액을 넘지 않는다', () => {
     const e = at(tl, atTime(DAY, '10:00'));
-    const m = e.side.money!;
+    const m = e.side!.money!;
     expect(m.base).toBeGreaterThan(0);
     expect(m.perMin).toBeGreaterThan(0);
     expect(m.cap).toBeGreaterThan(m.base);
@@ -53,8 +53,8 @@ describe('위젯 타임라인', () => {
   it('주말은 쉬는 날: 시간대마다 하는 일이 바뀌고 누워서 번 돈이 쌓인다', () => {
     const sat = at(tl, atTime('2026-09-26', '11:00'));
     expect(sat).toMatchObject({ theme: 'off', big: '쉬는 날', img: 'meal' });
-    expect(sat.side.label).toBe('누워서 번 돈');
-    expect(sat.side.money!.perMin).toBeCloseTo(3_000_000 / 30 / 1440);
+    expect(sat.side!.label).toBe('누워서 번 돈');
+    expect(sat.side!.money!.perMin).toBeCloseTo(3_000_000 / 30 / 1440);
     expect(at(tl, atTime('2026-09-26', '08:00')).img).toBe('sleep');
     expect(at(tl, atTime('2026-09-26', '15:00')).img).toBe('game');
     expect(at(tl, atTime('2026-09-26', '21:00')).img).toBe('phone');
@@ -65,8 +65,12 @@ describe('위젯 타임라인', () => {
     expect(at(tl2, atTime('2026-09-25', '10:00')).label).toContain('추석');
   });
 
-  it('2주 치를 넘겨준다', () => {
-    expect(tl[tl.length - 1].at).toBeGreaterThanOrEqual(atTime('2026-10-05', '00:00'));
+  it('앱을 안 열어도 60일 동안 움직이고, 그 뒤엔 열어 달라고 한다', () => {
+    // 50일 뒤 평일에도 그날 상태가 나온다
+    expect(at(tl, atTime('2026-11-11', '14:00'))).toMatchObject({ label: '퇴근까지', img: 'type' });
+    expect(at(tl, atTime('2026-11-20', '23:59')).big).toBe('퇴근 완료');
+    expect(at(tl, atTime('2026-11-21', '00:00')).big).toBe('눌러 주세요');
+    expect(at(tl, atTime('2027-03-01', '10:00')).big).toBe('눌러 주세요');
   });
 
   it('야근을 시작하면 그날 퇴근 이후가 썩어가는 방이 된다', () => {
