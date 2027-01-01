@@ -4,7 +4,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import type { HamsterMood } from '../../domain/schedule';
 import type { Customization } from '../../domain/types';
 import { HamsterSprite, type FrontAction, type Pose } from '../hamster/HamsterSprite';
-import { ACTIVITY_LABEL, endDay, initialScene, planErrand, spotsFor, startDay, travel, type Place, type Step } from './brain';
+import { ACTIVITY_LABEL, endDay, initialScene, placeAt, planErrand, spotsFor, startDay, travel, type Place, type Step } from './brain';
 import { buzz } from '../../haptics';
 import { THING_ACTION, THING_LABEL, type Thing } from '../../domain/play';
 import type { RareId } from '../../domain/rare';
@@ -331,10 +331,7 @@ export function Habitat({ custom, mood, name, now, fit = false, today = null, bu
           cur.current = null;
           saveSnapshot();
         } else if (step.t === 'act') {
-          // 돈더미 근처에서 하는 일은 더미 위에 올라가서 한다
-          const s = spotsRef.current;
-          const lounge = raisedRef.current && step.place === 'floor' && Math.abs(x.current - s.bed) < 34;
-          patch({ pose: step.pose, place: lounge ? 'bed' : step.place });
+          patch({ pose: step.pose, place: placeAt(step, x.current, spotsRef.current, raisedRef.current) });
           if (step.rare && document.visibilityState === 'visible') onRareRef.current?.(step.rare);
           saveSnapshot();
         } else {

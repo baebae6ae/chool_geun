@@ -45,6 +45,17 @@ export function spotsFor(W: number): Spots {
   };
 }
 
+/**
+ * 어디에서 할지는 도착한 자리를 보고 마지막에 정한다.
+ * 걸어가는 중에 부탁받은 일은 '바닥'으로 적혀 있어서, 그대로 두면 책상 뒤 바닥에 숨어서 한다.
+ */
+export function placeAt(step: { pose: Pose; place: Place }, x: number, s: Spots, raised: boolean): Place {
+  if (step.place !== 'floor') return step.place;
+  if (step.pose.pose === 'front' && Math.abs(x - s.desk) < 34) return 'desk';
+  // 돈더미 근처에서 하는 일은 더미 위에 올라가서 한다
+  return raised && Math.abs(x - s.bed) < 34 ? 'bed' : 'floor';
+}
+
 type Rnd = () => number;
 const between = (rnd: Rnd, a: number, b: number) => a + (b - a) * rnd();
 

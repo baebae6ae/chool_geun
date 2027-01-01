@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { HamsterMood } from '../../domain/schedule';
-import { endDay, initialScene, planErrand, spotsFor, startDay, travel, type Step } from './brain';
+import { endDay, initialScene, placeAt, planErrand, spotsFor, startDay, travel, type Step } from './brain';
 
 const S = spotsFor(358);
 const seeded = (seed: number) => () => {
@@ -185,5 +185,15 @@ describe('habitat brain', () => {
     expect(initialScene('off', S, Math.random, 20)[1]).toMatchObject({ t: 'act', pose: { pose: 'front' } });
     expect(initialScene('holiday', S, Math.random, 8)[1]).toMatchObject({ pose: { action: 'sleep' } });
     expect(initialScene('working', S)[1]).toMatchObject({ t: 'act', place: 'desk', pose: { action: 'type' } });
+  });
+
+  it('걸어오는 중에 부탁받은 일도 책상에 도착하면 책상에 앉아서 한다 (책상 뒤 바닥에 숨지 않는다)', () => {
+    const slam = { pose: { pose: 'front', action: 'slam' }, place: 'floor' } as const;
+    expect(placeAt(slam, S.desk, S, false)).toBe('desk');
+    expect(placeAt(slam, S.desk, S, true)).toBe('desk');
+    expect(placeAt(slam, S.eat, S, true)).toBe('floor');
+    expect(placeAt(slam, S.bed, S, true)).toBe('bed');
+    expect(placeAt(slam, S.bed, S, false)).toBe('floor');
+    expect(placeAt({ ...slam, place: 'wheel' }, S.wheel, S, true)).toBe('wheel');
   });
 });
