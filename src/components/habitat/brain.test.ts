@@ -187,21 +187,3 @@ describe('habitat brain', () => {
     expect(initialScene('working', S)[1]).toMatchObject({ t: 'act', place: 'desk', pose: { action: 'type' } });
   });
 });
-
-describe('손님 방문 대본', () => {
-  it('주인공에서 먼 쪽에서 들어와 인사하고 간식을 먹고 인사하고 같은 쪽으로 돌아간다', async () => {
-    const { visitScript } = await import('./brain');
-    for (const mainX of [60, 300]) {
-      const { startX, steps } = visitScript(S, mainX, 'cat', seeded(4));
-      expect(Math.abs(startX - mainX)).toBeGreaterThan(150);
-      expect(startX < 0 || startX > S.W).toBe(true);
-      const acts = steps.filter((s): s is Extract<Step, { t: 'act' }> => s.t === 'act').map((s) => s.pose.action);
-      expect(acts).toEqual(['wave', 'nibble', 'look', 'wave']);
-      expect(steps.filter((s) => s.t === 'say')).toHaveLength(2);
-      const last = steps.at(-1)!;
-      expect(last).toMatchObject({ t: 'move', to: startX });
-      // 방 안에서만 돌아다닌다
-      for (const st of steps) if (st.t === 'move' && st.to !== startX) expect(st.to).toBeGreaterThan(0), expect(st.to).toBeLessThan(S.W);
-    }
-  });
-});

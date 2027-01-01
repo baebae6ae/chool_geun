@@ -2196,10 +2196,6 @@ html[data-overtime] .ot-panel { background: rgba(246, 250, 228, 0.9); }
 .ach-dex > summary { list-style: none; cursor: pointer; }
 .ach-dex > summary::-webkit-details-marker { display: none; }
 .ach-dex[open] > summary { margin-bottom: 8px; }
-.visitor-grid { grid-template-columns: repeat(4, 1fr); }
-.visitor-sprite { display: block; width: 2.9rem; height: 2.9rem; margin: 0 auto; }
-.visitor-sprite svg { width: 100%; height: 100%; }
-.dex-cell.locked .visitor-sprite { filter: brightness(0) opacity(0.18); }
 .season-chip { background: color-mix(in srgb, #ff9a3c 22%, transparent); color: #b5560f; }
 .toast {
   position: fixed;

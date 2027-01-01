@@ -1,5 +1,5 @@
 /**
- * 업적 — 못 따도 벌칙은 없고, 달성하면 메달이 도감에 쌓인다.
+ * 업적 — 못 따도 벌칙은 없고, 달성하면 메달이 기록 탭에 쌓인다.
  * 각 업적은 현재 값(value)이 목표(goal) 이상이면 달성이다.
  */
 import { GACHA_BY_ID, GACHA_EVENTS, HOLIDAY_BY_ID, HOLIDAY_EVENTS } from './gacha';
@@ -28,13 +28,11 @@ export interface AchContext {
   bond: number;
   tappedThings: number;
   clockTaps: number;
-  visitors: number;
   seasonItems: number;
   ignored: number;
   chatWins: number;
   stories: number;
   dragon: number;
-  escapes: number;
   paydays: number;
 }
 
@@ -67,13 +65,11 @@ export function achievementContext(state: AppState): AchContext {
     bond: bondLevel(state.bond?.hearts ?? 0),
     tappedThings: THINGS.filter((t) => (state.stats?.things?.[t] ?? 0) > 0).length,
     clockTaps: state.stats?.things?.clock ?? 0,
-    visitors: Object.keys(state.visitors ?? {}).length,
     seasonItems: ownedSeasonItems(state).length,
     ignored: state.stats?.ignored ?? 0,
     chatWins: state.stats?.chatWins ?? 0,
     stories: Object.keys(state.stories?.seen ?? {}).length,
     dragon: state.stats?.dragon ?? 0,
-    escapes: state.stats?.escapes ?? 0,
     // 예전 버전은 횟수를 안 셌으니, 한 번이라도 본 적이 있으면 1부터
     paydays: Math.max(state.stats?.paydays ?? 0, state.paydaySeen ? 1 : 0),
   };
@@ -127,10 +123,6 @@ export const ACHIEVEMENTS: Achievement[] = [
   a('dragon-1', '첫 소각', '드래곤에게 하나 없애 달라고 해요', 'flame', 'bronze', 1, (c) => c.dragon),
   a('dragon-10', '소각장 단골', '드래곤으로 10번 없애요', 'flame', 'silver', 10, (c) => c.dragon),
   a('dragon-30', '고대 소각로', '드래곤으로 30번 없애요', 'flame', 'gold', 30, (c) => c.dragon),
-  a('escape-6', '탈출 전편 관람', '퇴근 탈출 여섯 편을 다 봐요', 'paw', 'silver', 6, (c) => c.escapes),
-  a('escape-50', '퇴근 탈출 장인', '퇴근 탈출을 50번 봐요', 'paw', 'gold', 50, (c) => c.escapes),
-  a('guest-1', '첫 손님', '다른 친구가 놀러 와요', 'paw', 'bronze', 1, (c) => c.visitors),
-  a('guest-3', '손님 접대왕', '세 종류의 손님을 모두 만나요', 'paw', 'silver', 3, (c) => c.visitors),
   a('season-1', '한정 아이템', '계절 이벤트 한정 아이템을 받아요', 'gift', 'bronze', 1, (c) => c.seasonItems),
   a('season-all', '한정 수집가', '한정 아이템을 전부 받아요', 'gift', 'gold', SEASON_ITEMS.length, (c) => c.seasonItems),
 ];

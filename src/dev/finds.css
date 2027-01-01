@@ -10,3 +10,6 @@
 .fd-at { position: absolute; z-index: 5; }
 .fd-at svg { display: block; width: 100%; height: auto; overflow: visible; }
 .spit .hs-achoo { display: none; }
+.fd-row.small { grid-template-columns: repeat(4, 1fr); }
+.fd-bake { display: flex; align-items: flex-start; flex-wrap: wrap; gap: 20px; padding: 20px; }
+.fd-bake svg { width: 132px; flex: none; overflow: hidden; }

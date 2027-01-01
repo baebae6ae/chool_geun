@@ -48,11 +48,11 @@ export interface Settings extends Schedule {
 /** natural: 종마다 다른 타고난 색 */
 export type HamsterColor = 'natural' | 'golden' | 'white' | 'gray' | 'choco' | 'cream' | 'silver';
 /** 머리 위: 사무용품 */
-export type HatId = 'none' | 'headset' | 'postit' | 'cup' | 'stapler' | 'mouse' | 'eraser' | 'tape' | 'pumpkin' | 'witch' | 'santa' | 'antlers' | 'partyhat' | 'sunband' | 'bokgeon';
+export type HatId = 'none' | 'headset' | 'postit' | 'cup' | 'stapler' | 'mouse' | 'eraser' | 'tape' | 'pumpkin' | 'witch' | 'santa' | 'antlers' | 'partyhat' | 'sunband' | 'bokgeon' | 'toupee' | 'egg' | 'cone' | 'plunger';
 /** 몸: 업무복·사무용품 */
-export type OutfitId = 'none' | 'tie' | 'suit' | 'cardigan' | 'badge' | 'bubble' | 'box' | 'skeleton' | 'scarf' | 'sash' | 'hanbok';
+export type OutfitId = 'none' | 'tie' | 'suit' | 'cardigan' | 'badge' | 'bubble' | 'box' | 'skeleton' | 'scarf' | 'sash' | 'hanbok' | 'onigiri' | 'toast';
 /** 손에 든 것 */
-export type HandId = 'none' | 'pencil' | 'highlighter' | 'calculator' | 'stamp';
+export type HandId = 'none' | 'pencil' | 'highlighter' | 'calculator' | 'stamp' | 'leek' | 'fish';
 export type DecoId = 'none' | 'plant' | 'doll' | 'cactus' | 'cake' | 'sunflower' | 'lantern' | 'jackolantern' | 'tree' | 'tteokguk' | 'bokjumeoni' | 'kite';
 export type RoomBg = 'default' | 'cafe' | 'garden' | 'camp';
 
@@ -71,6 +71,20 @@ export interface Customization {
   deco: DecoId;
   /** 서식지 배경 (없으면 기본) */
   bg?: RoomBg;
+  /** 방에 데려다 둔 작은 친구들 (최대 3) */
+  pals?: string[];
+}
+
+export interface Finds {
+  got: Record<string, number>;
+  /** 마지막으로 뽑기를 한 출근일 */
+  last: string;
+  /** 연달아 허탕 친 날 수 */
+  dry: number;
+  /** 얻었다고 아직 말 안 한 것 */
+  fresh?: string[];
+  /** 꾸미기를 마지막으로 본 시각 (그 뒤에 얻은 것엔 NEW) */
+  peeked?: number;
 }
 
 export interface GachaDraw {
@@ -158,7 +172,7 @@ export interface AppState {
   bond?: { hearts: number; today?: { date: string; n: number } };
   /** 누적 기록 (업적용) */
   stats?: { pet?: number; feed?: number; hug?: number; ignored?: number; chatWins?: number; dragon?: number; escapes?: number; paydays?: number; things?: Partial<Record<'window' | 'clock' | 'wheel' | 'nest' | 'desk', number>> };
-  /** 놀러 온 손님 도감 */
+  /** (없어진 기능: 놀러 온 손님. 예전 기록을 읽을 때만 남아 있다) */
   visitors?: Partial<Record<Species, { first: number; count: number }>>;
   /** 평일 저녁 가짜 업무 연락을 읽씹한 날 */
   evening?: Record<string, { readAt: number }>;
@@ -186,7 +200,7 @@ export interface AppState {
   rare?: Partial<Record<string, number>>;
   /** 월급날 축하를 본 날짜 */
   paydaySeen?: string;
-  /** 퇴근 탈출: 본 편과 본 날짜 (한 바퀴 다 보면 비운다) */
+  /** (없어진 기능: 퇴근 탈출) */
   escapes?: Partial<Record<string, { date: string }>>;
   /** 집 업그레이드 연출을 본 단계 */
   houseSeen?: number;
@@ -194,6 +208,8 @@ export interface AppState {
   paydayEps?: Partial<Record<string, { date: string }>>;
   /** 드래곤이 없애 준 것들 (이 기기에만 남는다) */
   burned?: Record<string, { text: string; count: number; first: number; last: number; way: 'fire' | 'claw' | 'stomp' | 'tail' }>;
+  /** 출근하다 얻은 것: `종류:id` → 얻은 시각 (domain/finds.ts) */
+  finds?: Finds;
   /** 갖고 싶은 것 (하나만) */
   goal?: Goal;
   /** 다 벌어서 산 것 */

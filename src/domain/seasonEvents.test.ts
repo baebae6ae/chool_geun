@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createInitialState } from './engine';
-import { HATS, isUnlocked, OUTFITS, DECOS, sanitizeCustom, unlockText } from './customization';
+import { HATS, isUnlocked, OUTFITS, DECOS, sanitizeCustom } from './customization';
 import { activeSeason, daysUntilSeason, nextSeasonItem, ownedSeasonItems, seasonDays, SEASON_ITEMS, visitSeason, SEASON_EVENTS, seasonRange } from './seasons';
 import { playerProgress } from './engine';
 
@@ -51,13 +51,13 @@ describe('계절 이벤트', () => {
     expect(activeSeason('2027-01-08')).toBeNull();
   });
 
-  it('한정 아이템 16개가 모두 꾸미기 목록에 있고, 안내 문구가 있다', () => {
+  it('한정 아이템 16개가 모두 꾸미기 목록에 있다', () => {
     expect(SEASON_ITEMS).toHaveLength(16);
     for (const i of SEASON_ITEMS) {
       const list = i.kind === 'hat' ? HATS : i.kind === 'outfit' ? OUTFITS : DECOS;
       const it = list.find((x) => x.id === i.id);
       expect(it, i.id).toBeTruthy();
-      expect(unlockText(it!.unlock)).toContain('한정');
+      expect(it!.unlock.kind).toBe('season');
     }
     // 저장된 꾸미기에 한정 아이템이 있어도 지워지지 않는다
     expect(sanitizeCustom({ hat: 'santa', outfit: 'scarf', deco: 'tree' }).hat).toBe('santa');

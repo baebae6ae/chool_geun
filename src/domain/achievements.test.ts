@@ -3,7 +3,6 @@ import { ACHIEVEMENTS, achievementContext, achievementCount, grantAchievements, 
 import { atTime } from './date';
 import { clockOut, createInitialState, reconcile } from './engine';
 import { bumpStat, bumpThing } from './play';
-import { recordVisit } from './visitors';
 import type { AppState, Settings } from './types';
 
 const settings: Settings = {
@@ -35,17 +34,14 @@ describe('업적', () => {
     expect(grantAchievements(s, ['first-day'], t + 999).achievements!['first-day']).toBe(t);
   });
 
-  it('쓰다듬기·방 안 물건·손님이 쌓이면 달성된다', () => {
+  it('쓰다듬기·방 안 물건이 쌓이면 달성된다', () => {
     let s = base();
     for (let i = 0; i < 100; i++) s = bumpStat(s, 'pet');
     for (const t of ['window', 'clock', 'wheel', 'nest', 'desk'] as const) s = bumpThing(s, t);
-    s = recordVisit(s, 'cat', 1);
     const ids = newAchievements(s).map((a) => a.id);
-    expect(ids).toEqual(expect.arrayContaining(['pet-100', 'explore', 'guest-1']));
-    expect(ids).not.toContain('guest-3');
+    expect(ids).toEqual(expect.arrayContaining(['pet-100', 'explore']));
     const c = achievementContext(s);
     expect(c.tappedThings).toBe(5);
-    expect(c.visitors).toBe(1);
   });
 
   it('조기 퇴근처럼 작업물을 못 끝낸 날은 출근 업적에 세지 않는다', () => {

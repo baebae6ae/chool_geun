@@ -6,6 +6,7 @@
  */
 import { createContext, useContext, useEffect, useId, type CSSProperties, type ReactNode } from 'react';
 import type { Customization, Species } from '../../domain/types';
+import { ellipsePath, HOLE, SHELL, shellUrl, VIEW_BOX, type View } from './costume';
 import { FrontOutfit, HandItem, Hat, HeldProp, INK, CiderCan, PhoneScreen, Seed, SideOutfit, SLEEVE } from './gear';
 import { ARM, boxOf, EAR_PATH, EYE, EYE_DX, EYE_DY, earOf, FY, LINE, LOAF, lookOf, MOCHI, MOCHI_S, partUrl, SFY, warmLook, type EarKind, type Look, type PartId } from './looks';
 import './hamster.css';
@@ -724,8 +725,25 @@ const PUFF_OUT = 'translate(60 107) scale(1.035 1.02) translate(-60 -107)';
 /** 몸을 감싸는 옷 (옆 윤곽선도 옷이 가린다). 값은 옷이 시작되는 높이 */
 const WRAPS: Partial<Record<Customization['outfit'], number>> = { cardigan: 80, suit: 80, bubble: 80, skeleton: 80, hanbok: 80, scarf: 0 };
 
+/** 통째로 쓰는 옷: 몸은 껍데기 모양(과 얼굴 구멍) 안쪽만 보인다 */
+function Clad({ id, uid, view, children }: { id: Customization['outfit']; uid: string; view: View; children: ReactNode }) {
+  const d = SHELL[id]?.[view];
+  if (!d) return <>{children}</>;
+  return (
+    <>
+      <clipPath id={`${uid}-clad`}>
+        <path d={d} />
+        <path d={ellipsePath(HOLE[view])} />
+      </clipPath>
+      <g clipPath={`url(#${uid}-clad)`}>{children}</g>
+    </>
+  );
+}
+const Shell = ({ id, view }: { id: Customization['outfit']; view: View }) => (SHELL[id] ? <image href={shellUrl(id, view)} x="0" y="0" width={VIEW_BOX[view][0]} height={VIEW_BOX[view][1]} /> : null);
+
 function Wear({ id, uid }: { id: Customization['outfit']; uid: string }) {
   if (id === 'none') return null;
+  if (SHELL[id]) return <Shell id={id} view="front" />;
   if (id === 'box') return <FrontOutfit id="box" />;
   const wrap = WRAPS[id] ?? null;
   return (
@@ -782,7 +800,7 @@ function FrontView({ v, action, custom, className, still }: { v: Look; action: F
           </g>
         )}
         {kind !== 'lop' && <Ears v={v} />}
-        <Fur v={v} part="body" />
+        <Clad id={custom.outfit} uid={uid} view="front"><Fur v={v} part="body" /></Clad>
         {action === 'stuff' && sp !== 'bird' && (
           <g className="hs-cheeks">
             <g transform="translate(24 82) rotate(-82) scale(.8)"><Fur v={v} part="puff" /></g>
@@ -995,7 +1013,7 @@ const wearS = (id: Customization['outfit']) => (id === 'box' || id === 'scarf' |
 const PUFF_S = 'translate(68 92) scale(1.03 1.02) translate(-68 -92)';
 
 function SideWear({ id, uid, path, puff, wear, top }: { id: Customization['outfit']; uid: string; path: string; puff: string; wear: string; top: number }) {
-  if (id === 'none' || id === 'tie') return null;
+  if (id === 'none' || id === 'tie' || SHELL[id]) return null;
   const wrap = id !== 'badge' && id !== 'scarf' && id !== 'sash';
   return (
     <>
@@ -1057,7 +1075,7 @@ function SideView({ v, action, custom, className }: { v: Look; action: SideActio
           </Swing>
         )}
 
-        <Fur v={v} part="side" />
+        <Clad id={custom.outfit} uid={uid} view="side"><Fur v={v} part="side" /></Clad>
         <SideWear id={custom.outfit} uid={uid} path={MOCHI_S} puff={PUFF_S} wear={wearS(custom.outfit)} top={custom.outfit === 'box' ? 69 : 74} />
         {ear && (
           <Swing cls={ear.cls[1]} x={ear.pivot[0]} y={ear.pivot[1]}>
@@ -1065,6 +1083,7 @@ function SideView({ v, action, custom, className }: { v: Look; action: SideActio
           </Swing>
         )}
 
+        <Shell id={custom.outfit} view="side" />
         <g className="hs-blink"><Eye sp={sp} x={95} y={SFY - 1} /></g>
         <g transform={`translate(${bird ? 113.5 : 114} ${SFY + 3})`}><Nose sp={sp} side /></g>
         {!bird && <path d={`M113.6 ${SFY + 6.4} q-.6 2.4 -2.6 2.3 q-1.8 0 -2.2 -1.8`} fill="none" stroke={LINE_INK} strokeWidth="1.4" />}
@@ -1122,7 +1141,8 @@ function SleepView({ v, custom, className }: { v: Look; custom: Customization; c
         <g className="hs-halo" fill="none" strokeWidth="6"><path d={LOAF} /></g>
         {sp === 'cat' && <g transform="translate(117 74) rotate(38)"><Fur v={v} part="tail" /></g>}
         {kind !== 'lop' && ears}
-        <Fur v={v} part="loaf" />
+        <Clad id={custom.outfit} uid={uid} view="loaf"><Fur v={v} part="loaf" /></Clad>
+        <Shell id={custom.outfit} view="loaf" />
         <SideWear id={custom.outfit} uid={uid} path={LOAF} puff="translate(70 92) scale(1.02) translate(-70 -92)" wear="translate(70 94) scale(.92 .5) translate(-70 -92)" top={86} />
         {sp === 'bird' && ([-1, 1] as const).map((s) => (
           <g key={s} transform={`translate(${70 + s * 45} 66) rotate(${-s * 14}) scale(.66)`}><Fur v={v} part="arm" /></g>

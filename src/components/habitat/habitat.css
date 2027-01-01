@@ -475,3 +475,25 @@
   .house-fire, .house-flame, .house-twinkle, .house-rain i { animation: none !important; }
   .house-rain { display: none; }
 }
+
+/* 작은 친구들 */
+.pal { position: absolute; left: 0; width: 58px; height: 58px; padding: 0; border: 0; background: none; cursor: pointer; transition: transform 0s linear; -webkit-tap-highlight-color: transparent; }
+.pal-body, .pal-flip { display: block; width: 100%; height: 100%; transform-origin: 50% 92%; }
+.pal-body { animation: pal-breathe 2.6s ease-in-out infinite; }
+.pal-slow .pal-body { animation-duration: 4.4s; }
+.pal-shake .pal-body { animation: pal-shake 0.16s linear infinite; }
+.pal.moving .pal-body { animation: pal-hop 0.44s ease-in-out infinite; }
+.pal-dash.moving .pal-body { animation-duration: 0.26s; }
+.pal-slow.moving .pal-body { animation: pal-crawl 1.5s ease-in-out infinite; }
+.pal .pal-body.boing { animation: pal-boing 0.62s cubic-bezier(.3,1.5,.5,1); }
+@keyframes pal-breathe { 50% { transform: scale(1.03, 0.965); } }
+@keyframes pal-shake { 25% { transform: translateX(-0.5px); } 75% { transform: translateX(0.5px); } }
+@keyframes pal-hop { 0%, 100% { transform: scale(1.08, 0.9); } 50% { transform: translateY(-7px) scale(0.96, 1.05); } }
+@keyframes pal-crawl { 50% { transform: scale(1.09, 0.95); } }
+@keyframes pal-boing { 0% { transform: scale(1.2, 0.72); } 40% { transform: translateY(-15px) scale(0.92, 1.12); } 72% { transform: scale(1.1, 0.88); } 100% { transform: none; } }
+.pal-say { position: absolute; bottom: 92%; left: 50%; z-index: 2; width: max-content; max-width: 138px; padding: 4px 9px; translate: calc(-50% + var(--shift, 0px)) 0; word-break: keep-all; font-size: 11.5px; font-weight: 700; line-height: 1.35; color: var(--ink); background: var(--card); border: 1.5px solid var(--ink); border-radius: 12px; pointer-events: none; animation: say-in 0.2s ease-out; }
+.pal-img { position: relative; display: block; width: 100%; height: 100%; }
+.pal-img img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
+.pal-img .pal-blink { opacity: 0; animation: pal-blink 4.7s steps(1) infinite; }
+@keyframes pal-blink { 0%, 100% { opacity: 0; } 94% { opacity: 1; } 97.5% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .pal *, .pal-img .pal-blink { animation: none !important; } }

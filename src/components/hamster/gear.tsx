@@ -1,5 +1,6 @@
 /** 캐릭터가 입고 쓰고 드는 것들: 옷, 모자, 손에 든 사무용품, 일과 소품 */
 import type { Customization } from '../../domain/types';
+import { TOUPEE_URL } from './costume';
 import type { FrontAction } from './HamsterSprite';
 
 export const INK = '#7a5040';
@@ -12,6 +13,8 @@ const OUTFIT_COLOR: Record<Customization['outfit'], string> = {
   badge: 'transparent',
   bubble: '#cfe8f7',
   box: '#d9aa6e',
+  onigiri: 'transparent',
+  toast: 'transparent',
   skeleton: '#3b3350',
   scarf: '#d6453d',
   sash: '#fffdf6',
@@ -269,6 +272,38 @@ export function Hat({ id, side }: { id: Customization['hat']; side: boolean }) {
           <ellipse cx="0" cy="-22" rx="10" ry="2.4" fill="#f4efe6" />
         </g>
       );
+    case 'toupee':
+      // 부장님 가발: 털을 심어 구운 그림 (원래 좌표는 정면 그림 틀)
+      return <image href={TOUPEE_URL} x="-46" y="-43" width="96" height="64" />;
+    case 'egg':
+      // 머리에 떨어진 계란프라이
+      return (
+        <g stroke={INK} strokeWidth="1.8" strokeLinejoin="round" transform="translate(0 2)">
+          <path d="M-27 4 C-34 -6 -22 -14 -13 -11 C-8 -20 9 -20 13 -12 C24 -15 33 -5 26 3 C25 13 17 8 16 15 C14 20 9 18 9 11 C0 9 -6 14 -12 9 C-18 13 -25 11 -27 4Z" fill="#fffef8" />
+          <circle cx="1" cy="-4" r="8.6" fill="#ffc23a" stroke="#c98a1e" />
+          <path d="M-4 -7.4 q2.4 -3.4 6 -3.2" stroke="#fff3c0" strokeWidth="2" strokeLinecap="round" fill="none" />
+        </g>
+      );
+    case 'cone':
+      // 어디선가 가져온 안전콘
+      return (
+        <g stroke={INK} strokeWidth="1.8" strokeLinejoin="round" transform="rotate(5)">
+          <path d="M-4.6 -33 Q0 -35.4 4.6 -33 L15 3 H-15Z" fill="#ff7a3c" />
+          <path d="M-7.4 -23 H7.4 L9.9 -14.6 H-9.9Z M-12 -7 H12 L14 -.4 H-14Z" fill="#fffdf6" stroke="none" />
+          <path d="M-4.6 -33 Q0 -35.4 4.6 -33 L15 3 H-15Z" fill="none" />
+          <path d="M-21 3 h42 q2 0 2 2.4 q0 3.4 -3 3.4 h-40 q-3 0 -3 -3.4 q0 -2.4 2 -2.4z" fill="#f0662a" />
+        </g>
+      );
+    case 'plunger':
+      // 뚫어뻥. 답답한 회의에 쓴다
+      return (
+        <g stroke={INK} strokeWidth="1.8" strokeLinejoin="round" transform="rotate(-6)">
+          <rect x="-3" y="-38" width="6" height="26" rx="2.6" fill="#e2b27a" />
+          <path d="M-1 -35 v18" stroke="#f6d9ae" strokeWidth="1.4" strokeLinecap="round" />
+          <path d="M-6 -13 h12 C8 -8 19 -7 20 5 C20 9 -20 9 -20 5 C-19 -7 -8 -8 -6 -13Z" fill="#e0524c" />
+          <path d="M-13 0 q3 -5 8 -6.6" stroke="#ff9d93" strokeWidth="2" strokeLinecap="round" fill="none" />
+        </g>
+      );
     case 'stapler':
       return (
         <g stroke={INK} strokeWidth="1.8" strokeLinejoin="round" transform="translate(0 -4) rotate(-4)">
@@ -406,6 +441,25 @@ export function HandItem({ id }: { id: Customization['hand'] }) {
           <path d="M-1 -34.5 L1 -34.5 L0 -37Z" fill="#555" stroke="none" />
           <rect x="-3" y="-4" width="6" height="5" rx="1" fill="#ffb3c1" />
           <path d="M-3 -4 H3" stroke="#c9cdd4" strokeWidth="2" />
+        </g>
+      );
+    case 'leek':
+      // 대파. 장 보고 바로 출근했다
+      return (
+        <g stroke={INK} strokeWidth="1.5" strokeLinejoin="round" strokeLinecap="round" transform="rotate(14)">
+          <path d="M-3 -22 C-9 -32 -9 -42 -13 -48 C-6 -46 -3 -38 -1 -30 C-2 -42 1 -50 4 -55 C7 -46 5 -38 2 -30 C5 -37 10 -42 15 -43 C12 -36 7 -30 3 -22Z" fill="#6fb55a" />
+          <path d="M-3 -22 h6 L3.4 2 Q0 4 -3.4 2Z" fill="#fffdf2" />
+          <path d="M-3 -22 h6 l.1 6 h-6.2z" fill="#c8e6a4" stroke="none" />
+          <path d="M-2.4 3 l-1.4 4 M0 3.4 v4.4 M2.4 3 l1.4 4" strokeWidth="1.2" />
+        </g>
+      );
+    case 'fish':
+      // 붕어빵. 결재선보다 따뜻하다
+      return (
+        <g stroke={INK} strokeWidth="1.5" strokeLinejoin="round" strokeLinecap="round" transform="rotate(-68) translate(18 0)">
+          <path d="M-19 0 C-13 -11 5 -12 12 -2.4 L21 -8.4 Q23.4 0 21 8.4 L12 2.4 C5 12 -13 11 -19 0Z" fill="#dd9a52" />
+          <path d="M-15 0 C-10 -7.6 3 -8.4 9 -1.4 M-6 -6.6 Q-2 0 -6 6.6 M0 -6.4 q3 3 0 6.2 M0 .8 q3 3 0 5.6 M5 -4.4 q2.4 2 0 4 M16 -3.6 l3 -1.8 M16 0 h3.6 M16 3.6 l3 1.8" fill="none" stroke="#a8652c" strokeWidth="1.3" />
+          <circle cx="-11.6" cy="-2" r="1.6" fill="#5a3216" stroke="none" />
         </g>
       );
     case 'highlighter':

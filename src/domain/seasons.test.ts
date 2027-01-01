@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { careerStats } from './records';
-import { isUnlocked, nextUnlock, careerTitle, BACKGROUNDS, COLORS } from './customization';
+import { isUnlocked, careerTitle, BACKGROUNDS } from './customization';
 import { itemAt, itemForCompletedCount, seasonDef, seasonLap, seasonTitle, SEASONS, SEASON_LENGTH } from './workItems';
 import type { DailyWork } from './types';
 
@@ -41,11 +41,6 @@ describe('해금·누적', () => {
   it('누적 금액으로 여는 아이템', () => {
     expect(isUnlocked({ kind: 'earned', won: 3_000_000 }, p(0, 2_999_999))).toBe(false);
     expect(isUnlocked({ kind: 'earned', won: 3_000_000 }, p(0, 3_000_000))).toBe(true);
-  });
-  it('다음 해금은 가장 가까운 것', () => {
-    const n = nextUnlock(p(26));
-    expect(n?.remaining).toBe(4);
-    expect(n?.label).toBe(COLORS.find((c) => c.id === 'cream')?.label);
   });
   it('칭호는 출근일수에 따라 오른다', () => {
     expect(careerTitle(0)).toBe('수습 햄스터');

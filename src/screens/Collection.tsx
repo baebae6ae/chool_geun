@@ -1,82 +1,27 @@
-import { lazy, Suspense, useState } from 'react';
+import { useState } from 'react';
 import { useBackHandler } from '../backStack';
 import { EventIcon } from '../components/EventIcon';
-import { HamsterSprite, type FrontAction } from '../components/hamster/HamsterSprite';
-import { Medal } from '../components/Medal';
 import { TabIcon } from '../components/TabIcon';
-import { ACHIEVEMENTS, achievementContext, type Achievement } from '../domain/achievements';
-import { DEFAULT_CUSTOM, SPECIES } from '../domain/customization';
 import { dateKey, formatDotDate } from '../domain/date';
 import { EVENT_BY_ID, GACHA_EVENTS, HOLIDAY_EVENTS, RARITIES, RARITY_LABEL, type GachaEvent } from '../domain/gacha';
-import { BOND_LEVELS, BOND_TITLES, bondLevel, heartsToNext } from '../domain/play';
-import { RARE_BEHAVIORS } from '../domain/rare';
 import { isSupporter } from '../domain/support';
-import { allStories, storyLength, type Story } from '../domain/theater';
 import type { AppState } from '../domain/types';
-import { VISITOR_COLOR, VISITOR_LINES } from '../domain/visitors';
-import { openSheet } from '../sheets';
 
-const Theater = lazy(() => import('../components/theater/Theater').then((m) => ({ default: m.Theater })));
-
-type Page = 'event' | 'story' | 'medal' | 'friend';
-const PAGE_KEY = 'hamster-dex-page';
-const firstPage = (): Page => {
-  try {
-    const p = sessionStorage.getItem(PAGE_KEY) as Page | null;
-    return p && ['event', 'story', 'medal', 'friend'].includes(p) ? p : 'event';
-  } catch {
-    return 'event';
-  }
-};
 const dot = (t: number) => formatDotDate(dateKey(t));
 
-/** 도감: 이벤트 · 썰 · 업적 · 친구. 모은 것만 크게, 남은 것은 숫자로만 */
+/** 도감: 회사에서·쉬는 날에 당한 이벤트. 모은 것만 크게, 남은 것은 숫자로만 */
 export function Collection({ state }: { state: AppState }) {
-  const [page, setPageState] = useState<Page>(firstPage);
-  const setPage = (p: Page) => {
-    setPageState(p);
-    window.scrollTo(0, 0);
-    try {
-      sessionStorage.setItem(PAGE_KEY, p);
-    } catch {
-      // 무시
-    }
-  };
-  const stories = allStories();
-  const events = GACHA_EVENTS.length + HOLIDAY_EVENTS.length;
-  const gotEvents = [...GACHA_EVENTS, ...HOLIDAY_EVENTS].filter((e) => state.collection[e.id]).length;
-  const friends = SPECIES.filter((s) => !s.hidden);
-  const counts: Record<Page, [number, number]> = {
-    event: [gotEvents, events],
-    story: [stories.filter((s) => state.stories?.seen?.[s.id]).length, stories.length],
-    medal: [ACHIEVEMENTS.filter((x) => state.achievements?.[x.id]).length, ACHIEVEMENTS.length],
-    friend: [friends.filter((s) => state.visitors?.[s.id]).length + RARE_BEHAVIORS.filter((r) => state.rare?.[r.id]).length, friends.length + RARE_BEHAVIORS.length],
-  };
-  const LABEL: Record<Page, string> = { event: '이벤트', story: '썰', medal: '업적', friend: '친구' };
-
   return (
     <div className="screen dex-screen">
       <header className="screen-head">
         <h1><TabIcon id="dex" /> 도감</h1>
         {isSupporter(state) && <span className="supporter-badge" title={`${state.support!.count}번 응원`}>💛 후원자</span>}
       </header>
-      <div className="dex-tabs" role="tablist">
-        {(Object.keys(LABEL) as Page[]).map((p) => (
-          <button key={p} type="button" role="tab" aria-selected={page === p} className={page === p ? 'on' : ''} onClick={() => setPage(p)}>
-            <b>{LABEL[p]}</b>
-            <small>{counts[p][0]}/{counts[p][1]}</small>
-          </button>
-        ))}
-      </div>
-      {page === 'event' && <Events state={state} />}
-      {page === 'story' && <Stories state={state} stories={stories} />}
-      {page === 'medal' && <Medals state={state} />}
-      {page === 'friend' && <Friends state={state} />}
+      <Events state={state} />
     </div>
   );
 }
 
-/* ---------- 이벤트 ---------- */
 const WORST = ['이쯤 되면 이게 본업이에요', '또 만났네요, 반갑지 않게', '슬슬 정들려고 해요'];
 
 function Events({ state }: { state: AppState }) {
@@ -166,175 +111,6 @@ function Events({ state }: { state: AppState }) {
           </div>
         </div>
       )}
-    </>
-  );
-}
-
-/* ---------- 썰 ---------- */
-const POSTER: FrontAction[] = ['shock', 'headhold', 'rotten', 'smug', 'cry', 'soul', 'doom', 'tongue', 'think', 'aha', 'resolve', 'shrug'];
-
-function Stories({ state, stories }: { state: AppState; stories: Story[] }) {
-  const [story, setStory] = useState<Story | null>(null);
-  const seenAt = (s: Story) => state.stories?.seen?.[s.id] ?? 0;
-  const seen = stories.filter(seenAt).sort((a, b) => seenAt(b) - seenAt(a));
-  const left = stories.length - seen.length;
-  return (
-    <>
-      {seen.length === 0 ? (
-        <section className="card empty-card">
-          <span className="empty-me"><HamsterSprite custom={state.custom} pose={{ pose: 'front', action: 'think' }} /></span>
-          <b>아직 본 썰이 없어요</b>
-          <p className="muted">퇴근하면 오늘 화면에 하루 하나씩 도착해요.</p>
-        </section>
-      ) : (
-        <>
-          {seen.length > 1 && (
-            <button type="button" className="btn primary" onClick={() => setStory(seen[Math.floor(Math.random() * seen.length)])}>
-              🎲 아무 썰이나 틀기
-            </button>
-          )}
-          <div className="poster-grid">
-            {seen.map((s) => (
-              <button key={s.id} type="button" className={`poster p${s.no % 6}`} onClick={() => setStory(s)}>
-                <small>{s.no}화</small>
-                <span className="poster-me"><HamsterSprite custom={state.custom} pose={{ pose: 'front', action: POSTER[s.no % POSTER.length] }} still /></span>
-                <b>{s.title}</b>
-                <em>▶ {Math.round(storyLength(s) / 1000)}초</em>
-              </button>
-            ))}
-          </div>
-        </>
-      )}
-      <div className="dex-foot">
-        <span>{left > 0 ? `아직 ${left}편 남았어요` : '전편 관람 완료!'}</span>
-        <button type="button" className="mini-btn" onClick={() => openSheet('report')}>📮 내 썰 제보</button>
-      </div>
-      {story && (
-        <Suspense fallback={null}>
-          <Theater story={story} me={state.custom} onClose={() => setStory(null)} />
-        </Suspense>
-      )}
-    </>
-  );
-}
-
-/* ---------- 업적 ---------- */
-function Medals({ state }: { state: AppState }) {
-  const [picked, setPicked] = useState<Achievement | null>(null);
-  useBackHandler(!!picked, () => setPicked(null));
-  const ctx = achievementContext(state);
-  const at = (x: Achievement) => state.achievements?.[x.id] ?? 0;
-  const v = (x: Achievement) => Math.min(x.goal, Math.floor(x.value(ctx)));
-  const got = ACHIEVEMENTS.filter(at).sort((a, b) => at(b) - at(a));
-  const rest = ACHIEVEMENTS.filter((x) => !at(x)).sort((a, b) => v(b) / b.goal - v(a) / a.goal);
-  const near = rest.filter((x) => v(x) > 0).slice(0, 3);
-  const later = rest.filter((x) => !near.includes(x));
-  const cell = (x: Achievement) => (
-    <button key={x.id} type="button" className={`medal ${at(x) ? 'got' : ''}`} onClick={() => setPicked(x)}>
-      <span><Medal glyph={x.glyph} tier={x.tier} locked={!at(x)} /></span>
-      <b>{x.name}</b>
-    </button>
-  );
-  return (
-    <>
-      {near.length > 0 && (
-        <section className="card near">
-          <div className="card-label">{v(near[0]) / near[0].goal >= 0.6 ? '거의 다 왔어요' : '지금 노리는 메달'}</div>
-          {near.map((x) => (
-            <div key={x.id} className="near-row">
-              <span className="near-icon"><Medal glyph={x.glyph} tier={x.tier} /></span>
-              <span>
-                <b>{x.name}</b>
-                <small>{x.desc}</small>
-                <span className="near-bar"><i style={{ width: `${(v(x) / x.goal) * 100}%` }} /></span>
-              </span>
-              <em>{v(x)}/{x.goal}</em>
-            </div>
-          ))}
-        </section>
-      )}
-      {got.length > 0 && (
-        <section className="card">
-          <div className="card-label">받은 메달 {got.length}개</div>
-          <div className="medal-grid">{got.map(cell)}</div>
-        </section>
-      )}
-      {later.length > 0 && (
-        <section className="card later">
-          <div className="card-label">남은 메달 {later.length}개</div>
-          <div className="medal-grid">{later.map(cell)}</div>
-        </section>
-      )}
-      {picked && (
-        <div className="overlay" role="dialog" aria-modal="true" aria-label={picked.name} onClick={() => setPicked(null)}>
-          <div className="sheet gacha-card" onClick={(e) => e.stopPropagation()}>
-            <div className="gacha-emoji"><Medal glyph={picked.glyph} tier={picked.tier} locked={!at(picked)} /></div>
-            <div className="gacha-name">{picked.name}</div>
-            <p className="gacha-desc">{picked.desc}</p>
-            <p className="muted small">{at(picked) ? `${dot(at(picked))}에 받았어요` : `지금 ${v(picked)}/${picked.goal}`}</p>
-            <button type="button" className="btn primary" onClick={() => setPicked(null)}>닫기</button>
-          </div>
-        </div>
-      )}
-    </>
-  );
-}
-
-/* ---------- 친구 ---------- */
-function Friends({ state }: { state: AppState }) {
-  const hearts = state.bond?.hearts ?? 0;
-  const lv = bondLevel(hearts);
-  const next = heartsToNext(hearts);
-  const base = BOND_LEVELS[lv - 1];
-  const k = next == null ? 1 : (hearts - base) / (hearts + next - base);
-  const [playing, setPlaying] = useState<string | null>(null);
-  const [hello, setHello] = useState<string | null>(null);
-  return (
-    <>
-      <section className="card bond-card">
-        <span className="bond-me"><HamsterSprite custom={state.custom} pose={{ pose: 'front', action: lv >= 4 ? 'heart' : lv >= 2 ? 'wave' : 'idle' }} /></span>
-        <span className="bond-text">
-          <b>{state.settings?.hamsterName || '도토리'}</b>
-          <small>{BOND_TITLES[lv - 1]}</small>
-          <span className="near-bar heart"><i style={{ width: `${k * 100}%` }} /></span>
-          <em>{next == null ? '더 친해질 수가 없어요' : `하트 ${next}개 더 모으면 「${BOND_TITLES[lv]}」`}</em>
-        </span>
-      </section>
-
-      <section className="card">
-        <div className="card-label">놀러 온 친구</div>
-        <div className="friend-grid">
-          {SPECIES.filter((s) => !s.hidden).map((s) => {
-            const v = state.visitors?.[s.id];
-            const on = hello === s.id;
-            return (
-              <button key={s.id} type="button" disabled={!v} className={`friend ${v ? 'got' : ''}`} onClick={() => setHello(on ? null : s.id)}>
-                <span><HamsterSprite custom={{ ...DEFAULT_CUSTOM, species: s.id, color: VISITOR_COLOR[s.id], outfit: 'none' }} pose={{ pose: 'front', action: on ? 'wave' : 'idle' }} still={!on} /></span>
-                <b>{v ? s.label : '???'}</b>
-                <small>{v ? (on ? VISITOR_LINES[s.id].hello[v.count % 2] : `${v.count}번 놀러 옴`) : '아직 안 왔어요'}</small>
-              </button>
-            );
-          })}
-        </div>
-      </section>
-
-      <section className="card">
-        <div className="card-label">딱 걸린 순간</div>
-        <div className="friend-grid">
-          {RARE_BEHAVIORS.map((r) => {
-            const at = state.rare?.[r.id];
-            const on = playing === r.id;
-            return (
-              <button key={r.id} type="button" disabled={!at} className={`friend ${at ? 'got' : ''}`} onClick={() => setPlaying(on ? null : r.id)}>
-                <span><HamsterSprite custom={state.custom} pose={{ pose: 'front', action: at && on ? r.id : 'idle' }} still={!on} /></span>
-                <b>{at ? r.name : '???'}</b>
-                <small>{at ? (on ? r.description : '눌러서 다시 보기') : '아직 못 봤어요'}</small>
-              </button>
-            );
-          })}
-        </div>
-        <p className="tab-hint">켜 두고 보고 있으면 아주 가끔 딱 걸려요</p>
-      </section>
     </>
   );
 }

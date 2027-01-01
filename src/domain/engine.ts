@@ -7,7 +7,7 @@ import { GACHA_BY_ID, HOLIDAY_GACHA_FROM, HOLIDAY_GACHA_TO, planDailyGacha, plan
 import { createRng } from './random';
 import { seasonDays } from './seasons';
 import { dayBounds, earnedAt, hourlyWage, isBankDay, isWorkday, progressAt, timeAtFraction, workedMs } from './schedule';
-import { DEFAULT_CUSTOM, isUnlocked, rarityIndex, type Progress, type ProgressSource, type Unlock } from './customization';
+import { DEFAULT_CUSTOM, rarityIndex, type Progress, type ProgressSource } from './customization';
 import { itemForCompletedCount } from './workItems';
 import type { AppState, DailyWork, GachaDraw, Settings } from './types';
 
@@ -263,10 +263,6 @@ export function playerProgress(state: ProgressSource): Progress {
     earned: Object.values(state.days).reduce((sum, d) => sum + (d.earned || 0), 0),
     seasonDays: seasonDays(state),
   };
-}
-
-export function unlocked(state: ProgressSource, u: Unlock): boolean {
-  return isUnlocked(u, playerProgress(state));
 }
 
 /** 급여일까지 남은 일수 (오늘이 급여일이면 0). 급여일이 말일보다 크면 말일로. */

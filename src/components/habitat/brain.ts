@@ -6,8 +6,6 @@ import { RARE_BEHAVIORS, type RareId } from '../../domain/rare';
 import type { HamsterMood } from '../../domain/schedule';
 import type { Vibe } from '../../domain/weekVibe';
 import type { FrontAction, Pose, SideAction } from '../hamster/HamsterSprite';
-import { VISITOR_LINES } from '../../domain/visitors';
-import type { Species } from '../../domain/types';
 
 export type Place = 'floor' | 'wheel' | 'desk' | 'bed';
 
@@ -413,38 +411,6 @@ export function endDay(s: Spots, x: number, here: Place, rnd: Rnd = Math.random)
     ...travel(x, s.bed, rnd, true),
     side('sleep', between(rnd, 20000, 40000), 'bed'),
   ];
-}
-
-/** 손님 전용 단계: 말풍선 한마디가 더해진다 */
-export type VStep = Step | { t: 'say'; text: string };
-
-/**
- * 손님 방문 대본: 방 한쪽 끝에서 걸어 들어와 인사하고, 간식을 먹고, 방 안을 둘러본 뒤 인사하고 돌아간다.
- * 주인공(mainX)에서 먼 쪽 문으로 들어와 주인공 쪽으로 다가간다.
- */
-export function visitScript(s: Spots, mainX: number, species: Species, rnd: Rnd = Math.random): { startX: number; steps: VStep[] } {
-  const fromRight = mainX < s.W / 2;
-  const startX = fromRight ? s.W + 44 : -44;
-  const dir = fromRight ? -1 : 1;
-  const meet = Math.min(Math.max(mainX + (fromRight ? 64 : -64), s.wanderMin), s.wanderMax + 40);
-  const lines = VISITOR_LINES[species];
-  const pickLine = (list: string[]) => list[Math.floor(rnd() * list.length)];
-  const bowlSide = s.bowl + (fromRight ? 38 : -38);
-  return {
-    startX,
-    steps: [
-      { t: 'set', x: startX, facing: dir },
-      { t: 'move', to: meet, gait: 'walk' },
-      front('wave', 1800),
-      { t: 'say', text: pickLine(lines.hello) },
-      { t: 'move', to: bowlSide, gait: 'walk' },
-      front('nibble', between(rnd, 4200, 6000)),
-      front('look', between(rnd, 2200, 3200)),
-      { t: 'say', text: pickLine(lines.bye) },
-      front('wave', 1700),
-      { t: 'move', to: startX, gait: 'walk' },
-    ],
-  };
 }
 
 export const ACTIVITY_LABEL: Record<FrontAction | SideAction, string> = {

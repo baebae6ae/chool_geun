@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useClockMode, useWakeLock } from './clockMode';
 import { ClockOutModal, GachaModal, PaydayModal, WhatsNewModal } from './components/Modals';
 import { addDays, atTime, dateKey } from './domain/date';
@@ -20,14 +20,11 @@ import { FaceEars, furCard } from './components/FaceEars';
 import { getState, inAppBrowser, now as clockNow, resetState, setState, storageOk, useAppState, useNow } from './store';
 import { TabIcon, type IconId } from './components/TabIcon';
 import { PaydayCinema } from './components/payday/PaydayCinema';
-import { markEscapeSeen, pickEscape } from './domain/escape';
 import { setDiary } from './domain/diary';
 import { pendingHouseUp } from './domain/house';
 import { HouseUpModal } from './components/HouseUpModal';
 import { markPaydaySeen, pickPayday } from './domain/paydayCinema';
 import { bumpStat } from './domain/play';
-
-const EscapeCinema = lazy(() => import('./components/escape/EscapeCinema').then((m) => ({ default: m.EscapeCinema })));
 import { installWidgetDebug, syncWidget } from './widgetSync';
 import { isHolidayEvent } from './domain/gacha';
 import { installBackButton, useBackHandler } from './backStack';
@@ -35,6 +32,8 @@ import { installNotifDebug, syncNotifications } from './notifySchedule';
 import { grantAchievements, newAchievements } from './domain/achievements';
 import { ownedSeasonItems, SEASON_BY_ID, visitSeason } from './domain/seasons';
 import { markWhatsNewSeen, unseenNews, whatsNewPending } from './domain/whatsNew';
+import { clearFresh, freshFinds, hasNewFinds, markPeeked, settleFinds } from './domain/finds';
+import { refreshPals } from './domain/pals';
 import { refreshStories } from './domain/theater';
 import { refreshChats } from './domain/chatScene';
 import { refreshEvents } from './domain/remoteEvents';
@@ -88,8 +87,6 @@ export function App() {
   const [tab, setTabState] = useState<Tab>(initialTab);
   const reduceMotion = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
   const [paydayCinema, setPaydayCinema] = useState<string | null>(reduceMotion ? 'skip' : null);
-  // 퇴근: 오늘의 퇴근 탈출(복셀 연출)을 먼저 보여 주고, 끝나면 퇴근 정리 카드
-  const [escapeDone, setEscapeDone] = useState<string | null>(reduceMotion ? 'skip' : null);
   const setTab = (t: Tab) => {
     setTabState(t);
     try {
@@ -122,6 +119,8 @@ export function App() {
     if (next.overtime && now >= atTime(addDays(next.overtime.date, 1), '00:00')) next = endOvertime(next, now);
     // 어제 퇴근 시각은 묻지 않고 정시 퇴근으로 적는다 (오늘 정오까지는 홈에서 '야근했어요'로 고칠 수 있다)
     next = settleLeft(next, dateKey(now), now);
+    // 퇴근한 날엔 가끔 뭔가 따라온다
+    next = settleFinds(next, now);
     setState(next);
   }, [now]);
 
@@ -187,6 +186,8 @@ export function App() {
     refreshChats().then((changed) => changed && setStoriesTick((n) => n + 1));
     // 도감 이벤트도 사이트에서 받아 늘린다
     refreshEvents().then((changed) => changed && setStoriesTick((n) => n + 1));
+    // 작은 친구들도 사이트에서 받아 늘린다
+    refreshPals();
     // 결제는 됐는데 앱이 꺼져서 마무리 못 한 응원이 있으면 마저 처리하고 기록한다
     settlePending(TIERS.map((t) => t.id)).then((n) => {
       for (let i = 0; i < n; i++) setState((s) => recordSupport(s, clockNow()));
@@ -201,6 +202,21 @@ export function App() {
     // 기록하자마자 lopReady가 false로 바뀌므로 타이머는 정리하지 않는다
     setTimeout(() => pushToast('🐇 히든 캐릭터 롭이어가 열렸어요! 꾸미기에서 바꿔 보세요'), 1200);
   }, [lopReady]);
+  // 꾸미기를 보고 다른 탭으로 가면 NEW 표시를 지운다
+  const lastTab = useRef(tab);
+  useEffect(() => {
+    if (lastTab.current === 'custom' && tab !== 'custom') setState((s) => markPeeked(s, clockNow()));
+    lastTab.current = tab;
+  }, [tab]);
+  // 퇴근 카드를 못 보고 지나간 날에 얻은 것은 다음에 켰을 때 알림으로
+  const freshKey = (state.finds?.fresh ?? []).join();
+  const cardDue = !!todayRec?.clockedOut && !todayRec.celebrated;
+  useEffect(() => {
+    if (!freshKey || cardDue) return;
+    const got = freshFinds(getState());
+    setState(clearFresh);
+    if (got.length) setTimeout(() => pushToast(got.length > 1 ? `🎒 그동안 ${got.length}개가 따라왔어요! 꾸미기에서 봐요` : `🎒 지난 퇴근길에 「${got[0].name}」 따라왔어요!`), 1200);
+  }, [freshKey, cardDue]);
   useEffect(() => {
     if (!toast) return;
     const id = setTimeout(() => setToasts((q) => q.slice(1)), 3700);
@@ -247,7 +263,7 @@ export function App() {
   const start = (s: Settings, custom: Customization) => {
     const t = clockNow();
     // 처음 시작한 사람은 지난 업데이트 소식을 볼 필요가 없다
-    setState(firstDay(reconcile(applySettings(markWhatsNewSeen({ ...getState(), custom }), s, t), t).state, t));
+    setState(settleFinds(firstDay(reconcile(applySettings(markWhatsNewSeen({ ...getState(), custom }), s, t), t).state, t), t));
     setCalm(true);
     setTimeout(() => setCalm(false), 15_000);
     window.scrollTo(0, 0);
@@ -274,6 +290,7 @@ export function App() {
   const isPayday = daysUntilPayday(key, settings.payday) === 0;
   const showPayday = !gacha && !showClockOut && !showSettings && isPayday && state.paydaySeen !== key;
   // 월급날: 다이어리 연출을 먼저 보여 주고, 끝나면(건너뛰면) 이번 달 정리 카드 ('동작 줄이기'면 바로 카드)
+  const fresh = freshFinds(state);
   const pay = showPayday
     ? paydaySummary(state.days, key, settings)
     : null;
@@ -361,7 +378,7 @@ export function App() {
             aria-current={tab === t.id ? 'page' : undefined}
           >
             {tab === t.id && !showSettings && <FaceEars custom={state.custom} mini />}
-            <span className="tab-icon"><TabIcon id={t.icon} /></span>
+            <span className="tab-icon"><TabIcon id={t.icon} />{t.id === 'custom' && tab !== 'custom' && hasNewFinds(state) && <i className="tab-new" aria-label="새로 얻은 것 있음" />}</span>
             <span className="tab-label">{t.label}</span>
           </button>
         ))}
@@ -416,26 +433,15 @@ export function App() {
       {whatsNewOpen && !gacha && !pay && !showClockOut && !showSettings && (
         <WhatsNewModal custom={state.custom} items={whatsNewOpen} onShown={() => setState((s) => markWhatsNewSeen(s))} onClose={() => setWhatsNewOpen(null)} />
       )}
-      {showClockOut && today && escapeDone !== today.date && escapeDone !== 'skip' && (
-        <Suspense fallback={null}>
-          <EscapeCinema
-            custom={state.custom}
-            episode={pickEscape(state, today.date)}
-            onDone={() => {
-              setState((s) => bumpStat(markEscapeSeen(s, pickEscape(s, today.date), today.date), 'escapes'));
-              setEscapeDone(today.date);
-            }}
-          />
-        </Suspense>
-      )}
-      {showClockOut && today && (escapeDone === today.date || escapeDone === 'skip') && (
+      {showClockOut && today && (
         <ClockOutModal
           day={today}
           custom={state.custom}
+          found={fresh}
           onDiary={(patch) => setState((s) => setDiary(s, today.date, patch))}
-          onClose={() => setState((s) => markCelebrated(s, key))}
+          onClose={() => setState((s) => clearFresh(markCelebrated(s, key)))}
           onRecord={() => {
-            setState((s) => markCelebrated(s, key));
+            setState((s) => clearFresh(markCelebrated(s, key)));
             setShowSettings(false);
             openRecord(key);
           }}

@@ -9,6 +9,7 @@ function storiesFile(): Plugin {
     generateBundle() {
       this.emitFile({ type: 'asset', fileName: 'stories.json', source: readFileSync('src/content/stories.json', 'utf-8') });
       this.emitFile({ type: 'asset', fileName: 'events.json', source: readFileSync('src/content/events.json', 'utf-8') });
+      this.emitFile({ type: 'asset', fileName: 'pals.json', source: readFileSync('src/content/pals.json', 'utf-8') });
       this.emitFile({ type: 'asset', fileName: 'chat.json', source: readFileSync('src/content/chat.json', 'utf-8') });
     },
   };

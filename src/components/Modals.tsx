@@ -1,3 +1,7 @@
+import type { Found } from '../domain/finds';
+import { PAL_BY_ID } from '../domain/pals';
+import { DeskFront, Floor } from './habitat/props';
+import { PalImg } from './PalImg';
 import { DiaryEditor } from './DiaryEditor';
 import { useEffect, useState } from 'react';
 import { EVENT_BY_ID, isHolidayEvent, RARITY_LABEL } from '../domain/gacha';
@@ -67,8 +71,30 @@ export function GachaModal({ id, eventId, isNew, remaining, onClose }: { id: str
   );
 }
 
+/** 퇴근하는데 따라온 것 (작은 친구·이상한 물건). 여러 날 밀렸으면 나란히 */
+function FoundCard({ list, custom }: { list: Found[]; custom: Customization }) {
+  const one = list.length === 1 ? list[0] : null;
+  const pal = one?.slot === 'pal' ? PAL_BY_ID[one.id] : null;
+  return (
+    <section className="found" aria-label="새로 얻은 것">
+      <small>{one ? (pal ? '퇴근하는데 누가 따라왔어요' : '퇴근하는데 이게 가방에 있었어요') : '그동안 이런 게 따라왔어요'}</small>
+      <div className="found-row">
+        {list.slice(-3).map((f) => (
+          <span key={f.key}>
+            <i className="found-art">
+              {f.slot === 'pal' ? <PalImg id={f.id} /> : f.slot === 'deco' ? <span className="wear-desk"><DeskFront x={50} custom={{ ...custom, laptop: false, mug: false, ...f.patch }} /></span> : f.slot === 'bg' ? <span className="habitat wear-room" data-bg={f.id}><Floor /></span> : <HamsterSprite custom={{ ...custom, ...f.patch }} pose={{ pose: 'front', action: 'idle' }} />}
+            </i>
+            <b>{f.name}</b>
+          </span>
+        ))}
+      </div>
+      {pal && <p>“{pal.lines[0]}”</p>}
+    </section>
+  );
+}
+
 /** 기획서 10. 퇴근 연출 */
-export function ClockOutModal({ day, custom, onClose, onRecord, onDiary }: { day: DailyWork; custom: Customization; onClose: () => void; onRecord: () => void; onDiary?: (patch: Partial<Diary>) => void }) {
+export function ClockOutModal({ day, custom, found = [], onClose, onRecord, onDiary }: { day: DailyWork; custom: Customization; found?: Found[]; onClose: () => void; onRecord: () => void; onDiary?: (patch: Partial<Diary>) => void }) {
   const item = itemOf(day);
   const [leaving, setLeaving] = useState(false);
   useEffect(() => {
@@ -102,6 +128,7 @@ export function ClockOutModal({ day, custom, onClose, onRecord, onDiary }: { day
             <p className="clockout-name">{item.name}은 내일 이어서 만들어요</p>
           </>
         )}
+        {found.length > 0 && <FoundCard list={found} custom={custom} />}
         <div className="stamp-slam" aria-label="출근 도장">
           <span>🐾</span>
           <small>출근 도장</small>

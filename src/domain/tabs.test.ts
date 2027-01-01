@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { unlockProgress } from './customization';
 import { ITEM_LINES } from './itemLines';
 import { bestOf, exchange } from './records';
 import type { DailyWork } from './types';
@@ -22,10 +21,5 @@ describe('탭 화면', () => {
     expect(bestOf(days).late?.leftAt).toBe('00:30');
     expect(bestOf(days).unlucky).toEqual({ date: '2027-03-02', n: 2 });
     expect(bestOf({}).late).toBeNull();
-  });
-  it('해금까지 남은 정도', () => {
-    const p = { completed: 5, collected: 30, bestRarity: -1, earned: 0 };
-    expect(unlockProgress({ kind: 'completed', n: 10 }, p)).toEqual({ k: 0.5, text: '5/10' });
-    expect(unlockProgress({ kind: 'collected', n: 25 }, p).k).toBe(1);
   });
 });

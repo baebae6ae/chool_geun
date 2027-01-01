@@ -10,7 +10,6 @@ import { ErrorBoundary } from './components/ErrorBoundary';
 const Gallery = lazy(() => import('./dev/Gallery').then((m) => ({ default: m.Gallery })));
 const Diag = lazy(() => import('./dev/Diag').then((m) => ({ default: m.Diag })));
 const TheaterDev = lazy(() => import('./dev/TheaterDev').then((m) => ({ default: m.TheaterDev })));
-const EscapeDev = lazy(() => import('./dev/EscapeDev').then((m) => ({ default: m.EscapeDev })));
 const PaydayDev = lazy(() => import('./dev/PaydayDev').then((m) => ({ default: m.PaydayDev })));
 const DragonDev = lazy(() => import('./dev/DragonDev').then((m) => ({ default: m.DragonDev })));
 const Promo = lazy(() => import('./dev/Promo').then((m) => ({ default: m.Promo })));
@@ -22,15 +21,14 @@ const isDiag = params.has('diag');
 const isTheater = params.has('theater');
 const isDragon = params.has('dragon');
 const isPayday = params.has('payday');
-const isEscape = params.has('escape');
 const isPromo = params.has('promo');
 const isShorts = params.has('shorts');
 const isFinds = params.has('finds');
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    {isGallery || isDiag || isTheater || isDragon || isPayday || isEscape || isPromo || isShorts || isFinds ? (
-      <Suspense>{isFinds ? <Finds /> : isShorts ? <Shorts /> : isPromo ? <Promo /> : isDiag ? <Diag /> : isTheater ? <TheaterDev /> : isDragon ? <DragonDev /> : isPayday ? <PaydayDev /> : isEscape ? <EscapeDev /> : <Gallery />}</Suspense>
+    {isGallery || isDiag || isTheater || isDragon || isPayday || isPromo || isShorts || isFinds ? (
+      <Suspense>{isFinds ? <Finds /> : isShorts ? <Shorts /> : isPromo ? <Promo /> : isDiag ? <Diag /> : isTheater ? <TheaterDev /> : isDragon ? <DragonDev /> : isPayday ? <PaydayDev /> : <Gallery />}</Suspense>
     ) : (
       <ErrorBoundary>
         <App />

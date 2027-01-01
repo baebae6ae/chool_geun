@@ -1,5 +1,9 @@
-/** 기획서 15. 햄스터 커스터마이징 — 기본 아이템 + 게임 진행 보상 */
-import { SEASON_BY_ID, SEASON_ITEMS, seasonRangeText, type SeasonId } from './seasons';
+/**
+ * 기획서 15. 햄스터 커스터마이징 — 처음부터 있는 것 + 출근하다 얻는 것.
+ * 출근하다 얻는 것은 domain/finds.ts가 아무거나 하나씩 준다. 여기 적힌 조건(작업물 n개 등)은
+ * 예전 방식으로 이미 열어 둔 것을 옮겨 올 때만 쓴다 (새로 넣는 것은 find).
+ */
+import { SEASON_ITEMS, type SeasonId } from './seasons';
 import type { AppState, Customization, DecoId, HamsterColor, HandId, HatId, OutfitId, Rarity, RoomBg, Species } from './types';
 
 export type Unlock =
@@ -8,6 +12,7 @@ export type Unlock =
   | { kind: 'collected'; n: number } // 도감 n종 수집
   | { kind: 'rarity'; rarity: Rarity } // 해당 등급 이상 1종 획득
   | { kind: 'earned'; won: number } // 지금까지 번 돈(누적)
+  | { kind: 'find' } // 출근하다 얻는다
   | { kind: 'season'; event: SeasonId; days: number }; // 계절 이벤트 기간 중 앱을 켠 날
 
 export interface CatalogItem<T extends string> {
@@ -20,6 +25,7 @@ export interface CatalogItem<T extends string> {
 }
 
 const d = { kind: 'default' } as const;
+const f = { kind: 'find' } as const;
 
 /** 계절 이벤트 한정 아이템 (기간 중 앱을 켠 날이 쌓이면 열린다) */
 function seasonCatalog<T extends string>(kind: 'hat' | 'outfit' | 'deco'): CatalogItem<T>[] {
@@ -74,6 +80,10 @@ export const HATS: CatalogItem<HatId>[] = [
   { id: 'headset', label: '헤드셋', emoji: '🎧', unlock: { kind: 'rarity', rarity: 'RARE' } },
   { id: 'eraser', label: '지우개', emoji: '🧽', unlock: { kind: 'completed', n: 30 } },
   { id: 'tape', label: '박스테이프', emoji: '📦', unlock: { kind: 'earned', won: 3_000_000 } },
+  { id: 'toupee', label: '부장님 가발', emoji: '💇', unlock: f },
+  { id: 'egg', label: '계란프라이', emoji: '🍳', unlock: f },
+  { id: 'cone', label: '안전콘', emoji: '🚧', unlock: f },
+  { id: 'plunger', label: '뚫어뻥', emoji: '🪠', unlock: f },
   ...seasonCatalog<HatId>('hat'),
 ];
 
@@ -85,6 +95,8 @@ export const OUTFITS: CatalogItem<OutfitId>[] = [
   { id: 'cardigan', label: '카디건', emoji: '🧶', unlock: { kind: 'collected', n: 15 } },
   { id: 'bubble', label: '뽁뽁이 망토', emoji: '🫧', unlock: { kind: 'completed', n: 25 } },
   { id: 'box', label: '택배 상자', emoji: '📦', unlock: { kind: 'completed', n: 45 } },
+  { id: 'onigiri', label: '삼각김밥', emoji: '🍙', unlock: f },
+  { id: 'toast', label: '식빵', emoji: '🍞', unlock: f },
   ...seasonCatalog<OutfitId>('outfit'),
 ];
 
@@ -94,6 +106,8 @@ export const HANDS: CatalogItem<HandId>[] = [
   { id: 'highlighter', label: '형광펜', emoji: '🖍️', unlock: { kind: 'completed', n: 4 } },
   { id: 'calculator', label: '계산기', emoji: '🧮', unlock: { kind: 'completed', n: 15 } },
   { id: 'stamp', label: '결재 도장', emoji: '🔖', unlock: { kind: 'completed', n: 35 } },
+  { id: 'leek', label: '대파', emoji: '🥬', unlock: f },
+  { id: 'fish', label: '붕어빵', emoji: '🐟', unlock: f },
 ];
 
 export const DECOS: CatalogItem<DecoId>[] = [
@@ -107,7 +121,7 @@ export const DECOS: CatalogItem<DecoId>[] = [
   ...seasonCatalog<DecoId>('deco'),
 ];
 
-/** 서식지 배경 — 시즌을 끝낼 때마다 하나씩 열린다 */
+/** 서식지 배경 */
 export const BACKGROUNDS: CatalogItem<RoomBg>[] = [
   { id: 'default', label: '기본 방', emoji: '🏠', unlock: d },
   { id: 'cafe', label: '카페', emoji: '☕', unlock: { kind: 'completed', n: 40 } },
@@ -128,6 +142,7 @@ export function sanitizeCustom(c: Partial<Customization> | undefined): Customiza
     hand: ok(HANDS, m.hand, 'none'),
     deco: ok(DECOS, m.deco, 'none'),
     bg: ok(BACKGROUNDS, m.bg ?? 'default', 'default'),
+    pals: Array.isArray(m.pals) ? m.pals.filter((x) => typeof x === 'string').slice(0, 3) : [],
   };
 }
 
@@ -198,6 +213,8 @@ export function isUnlocked(u: Unlock, p: Progress): boolean {
   switch (u.kind) {
     case 'default':
       return true;
+    case 'find':
+      return false;
     case 'completed':
       return p.completed >= u.n;
     case 'collected':
@@ -211,58 +228,8 @@ export function isUnlocked(u: Unlock, p: Progress): boolean {
   }
 }
 
-export function unlockText(u: Unlock): string {
-  switch (u.kind) {
-    case 'default':
-      return '';
-    case 'completed':
-      return `작업물 ${u.n}개 완성`;
-    case 'collected':
-      return `도감 ${u.n}종 수집`;
-    case 'rarity':
-      return `${u.rarity} 이상 획득`;
-    case 'earned':
-      return `누적 ${(u.won / 10000).toLocaleString('ko-KR')}만 원 벌기`;
-    case 'season': {
-      const e = SEASON_BY_ID[u.event];
-      return `${e.name} 한정 · ${seasonRangeText(e)}에 ${u.days}일 접속`;
-    }
-  }
-}
-
-/** 해금까지 얼마나 왔는지: 0~1과 '12/25' 같은 글 */
-export function unlockProgress(u: Unlock, p: Progress): { k: number; text: string } {
-  const of = (v: number, n: number) => ({ k: Math.min(1, v / n), text: `${Math.min(v, n)}/${n}` });
-  switch (u.kind) {
-    case 'default':
-      return { k: 1, text: '' };
-    case 'completed':
-      return of(p.completed, u.n);
-    case 'collected':
-      return of(p.collected, u.n);
-    case 'rarity':
-      return { k: 0, text: '' };
-    case 'earned':
-      return { k: Math.min(1, p.earned / u.won), text: `${Math.floor(p.earned / 10_000).toLocaleString('ko-KR')}/${(u.won / 10_000).toLocaleString('ko-KR')}만` };
-    case 'season':
-      return of(p.seasonDays?.[u.event] ?? 0, u.days);
-  }
-}
-
 export function rarityIndex(r: Rarity): number {
   return RARITY_ORDER.indexOf(r);
-}
-
-/** 가장 가까운 다음 해금 (작업물 개수 기준). 다 열었으면 null */
-export function nextUnlock(p: Progress): { label: string; emoji: string; remaining: number } | null {
-  const all: { label: string; emoji: string; unlock: Unlock }[] = [...COLORS, ...HATS, ...OUTFITS, ...HANDS, ...DECOS, ...BACKGROUNDS];
-  let best: { label: string; emoji: string; remaining: number } | null = null;
-  for (const it of all) {
-    if (it.unlock.kind !== 'completed' || p.completed >= it.unlock.n) continue;
-    const remaining = it.unlock.n - p.completed;
-    if (!best || remaining < best.remaining) best = { label: it.label, emoji: it.emoji, remaining };
-  }
-  return best;
 }
 
 /** 출근일수 칭호 */

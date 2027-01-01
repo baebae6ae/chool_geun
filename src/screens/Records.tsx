@@ -1,3 +1,4 @@
+import { Medals } from './Medals';
 import { useState, type CSSProperties } from 'react';
 import { DiaryEditor } from '../components/DiaryEditor';
 import { EventIcon } from '../components/EventIcon';
@@ -93,6 +94,8 @@ export function Records({ state, now, focusDate, onDayOverride, onLeft, onDiary,
       <Career state={state} onPick={(d) => { setSel(d); setYm({ y: Number(d.slice(0, 4)), m: Number(d.slice(5, 7)) }); document.querySelector('.rec-cal')?.scrollIntoView({ behavior: 'smooth', block: 'center' }); }} />
 
       <Ashes state={state} onForget={(k) => onState((s) => forget(s, k))} />
+
+      <Medals state={state} />
 
       {editLeft && day && (
         <LeftSheet

@@ -33,11 +33,9 @@ import { pileLine, pileOf, noteUnit } from '../domain/pile';
 import { pinWidget, widgetAvailable } from '../widgetSync';
 import { activeSeason, seasonRangeText } from '../domain/seasons';
 import { burn } from '../domain/dragon';
-import { recordVisit } from '../domain/visitors';
 import { ignoreWorkMessage, IGNORE_BEATS, IGNORE_FINAL_LINE, IGNORE_TOTAL_MS, pendingWorkMessage, stressRelief, type WorkMessage } from '../domain/workMessage';
 import { CIDER_BEATS, CIDER_FINAL_LINE, CIDER_TOTAL_MS, cleanStress, pendingChat, SLAM_HIT_MS, winChat, type ChatScene } from '../domain/chatScene';
 import { buzz } from '../haptics';
-import type { Species } from '../domain/types';
 import { addHeart, bondLevel, bondLine, BOND_TITLES, bumpStat, bumpThing, clockLine, SNARK_PET, thingLine, type ClockPhase, type Thing } from '../domain/play';
 import type { FrontAction } from '../components/hamster/HamsterSprite';
 
@@ -280,7 +278,6 @@ export function Home({ state, now, onOpenSettings, onRare, clock = false, onStat
   };
 
   // 다른 종의 손님이 놀러 왔다: 도감에 기록한다 (인사는 손님이 직접 말풍선으로 해서 따로 말하지 않는다)
-  const handleVisit = (sp: Species) => onState((s) => recordVisit(s, sp, clockNow()));
   // 방 안 물건: 시계는 남은 시간을 얄밉게 알려 준다
   const handleTouch = (thing: Thing) => {
     if (thing === 'clock') {
@@ -572,7 +569,6 @@ export function Home({ state, now, onOpenSettings, onRare, clock = false, onStat
           onTouch={handleTouch}
           bond={bond}
           season={activeSeason(key)?.event.id ?? null}
-          onVisit={handleVisit}
           moment={moment}
           reaction={reaction}
           overtimeMin={otNow ? Math.floor(otNow.ms / 60_000) : null}
