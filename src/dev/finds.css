@@ -1,0 +1,12 @@
+.fd { width: 1260px; background: #fff6e6; }
+.fd section { padding: 36px 30px; background: #fff6e6; }
+.fd-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
+.fd-plate { margin: 0; background: #fffdf7; border: 3px solid #7a5040; border-radius: 34px 30px 36px 28px; padding: 26px 26px 20px; text-align: center; box-shadow: 0 6px 0 #ecd9bd; }
+.fd-plate figcaption { font-family: 'Jua', sans-serif; font-size: 30px; color: #5a3a2c; margin-top: 10px; }
+.fd-plate svg { display: block; width: 100%; height: auto; overflow: visible; }
+.fd-stack { position: relative; display: block; }
+.fd-stack .over { position: absolute; inset: 0; }
+.fd-room { position: relative; width: 400px; height: 210px; margin: 0; zoom: 3; }
+.fd-at { position: absolute; z-index: 5; }
+.fd-at svg { display: block; width: 100%; height: auto; overflow: visible; }
+.spit .hs-achoo { display: none; }

@@ -132,7 +132,7 @@ const MOUTHS: Partial<Record<FrontAction, MouthKind>> = {
 };
 
 /** 반짝이는 눈 하나 (샴고양이는 파란 눈) */
-function Eye({ sp, x, y }: { sp: Species; x: number; y: number }) {
+export function Eye({ sp, x, y }: { sp: Species; x: number; y: number }) {
   const [rx, ry] = EYE;
   const cat = sp === 'cat';
   return (
@@ -151,7 +151,7 @@ function Eye({ sp, x, y }: { sp: Species; x: number; y: number }) {
 const lid = (x: number, y: number, kind: EyeKind) => (kind === 'happy' ? `M${x - 5} ${y + 2} q5 -7.2 10 0` : kind === 'sleepy' ? `M${x - 5} ${y + 1} h10` : `M${x - 5} ${y - 1} q5 5 10 0`);
 
 /** 두 눈. (cx, y)는 두 눈 사이 가운데 */
-function Eyes({ sp, kind, cx, y }: { sp: Species; kind: EyeKind; cx: number; y: number }) {
+export function Eyes({ sp, kind, cx, y }: { sp: Species; kind: EyeKind; cx: number; y: number }) {
   if (kind === 'happy' || kind === 'closed' || kind === 'sleepy')
     return <path d={`${lid(cx - EYE_DX, y, kind)} ${lid(cx + EYE_DX, y, kind)}`} fill="none" stroke={EYE_INK} strokeWidth="2.2" />;
   const open = kind === 'open' || kind === 'resolve' || kind === 'fierce' || kind === 'wink' || kind === 'teary';
@@ -254,7 +254,7 @@ function Eyes({ sp, kind, cx, y }: { sp: Species; kind: EyeKind; cx: number; y: 
 }
 
 /** 코 (오목눈이는 작은 부리) — (0,0)이 코 가운데 */
-function Nose({ sp, side = false }: { sp: Species; side?: boolean }) {
+export function Nose({ sp, side = false }: { sp: Species; side?: boolean }) {
   if (sp === 'bird')
     return <path className="hs-nose" d={side ? 'M-1 -2.6 q5.4 .2 7 2.6 q-2.6 2 -7 2z' : 'M-3.2 -1.2 q3.2 -2 6.4 0 q-.8 3.4 -3.2 4.6 q-2.4 -1.2 -3.2 -4.6z'} fill="#f3a94a" stroke="#b87a34" strokeWidth=".8" />;
   return (
@@ -267,7 +267,7 @@ function Nose({ sp, side = false }: { sp: Species; side?: boolean }) {
 const BEAK_OPEN: MouthKind[] = ['smile', 'yawn', 'o', 'tongue', 'shout', 'gasp', 'grin'];
 
 /** 입 — (0,0)이 코 가운데 */
-function Mouth({ sp, kind }: { sp: Species; kind: MouthKind }) {
+export function Mouth({ sp, kind }: { sp: Species; kind: MouthKind }) {
   if (sp === 'bird') return BEAK_OPEN.includes(kind) ? <path className="hs-mouth" d="M-2.6 2.4 q2.6 1.2 5.2 0 q-.5 4.6 -2.6 4.6 q-2.1 0 -2.6 -4.6z" fill={MOUTH} stroke="#b87a34" strokeWidth=".8" /> : null;
   if (kind === 'w') return <path className="hs-mouth" d="M-4.2 2.5 q.4 2.5 2.3 2.4 q1.8 -.1 1.9 -2.2 q.1 2.1 1.9 2.2 q1.9 .1 2.3 -2.4" fill="none" stroke={LINE_INK} strokeWidth="1.4" />;
   if (kind === 'smile')
@@ -331,7 +331,7 @@ function Mouth({ sp, kind }: { sp: Species; kind: MouthKind }) {
 
 /* ============================ 손발 ============================ */
 
-function Foot({ v, x, y, s = 1 }: { v: Look; x: number; y: number; s?: number }) {
+export function Foot({ v, x, y, s = 1 }: { v: Look; x: number; y: number; s?: number }) {
   const k = 0.78 * s * (v.sp === 'rabbit' || v.sp === 'lop' ? 1.12 : 1);
   return (
     <g transform={`translate(${x} ${y}) scale(${k})`} stroke={v.ink} strokeWidth={(LINE * 1.15) / k}>
