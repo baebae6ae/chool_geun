@@ -11,12 +11,11 @@ import { useBackHandler } from '../../backStack';
 import { buzz } from '../../haptics';
 import { BURST, CINEMA_END, diaryDate, GRAB_DUR, grabAt, LEFTOVER, PAGE2, PAGE_FLIP, paydayBills, PILE, sfxCues, withPage1, type CinemaBill, type PaydayId } from '../../domain/paydayCinema';
 import { playCues } from './paydaySfx';
-import { back, clamp, Coins, drawn, ei, eio, eo, Ham, lerp, seg, won, write } from './kit';
+import { Art, artUrl, preloadArt } from '../Art';
+import { back, Burst, clamp, Coins, DateLine, ei, eio, eo, Ham, Heading, Layer, lerp, RedCircle, seg, Shadow, ShadowMark, won, write } from './kit';
 import { EPISODES } from './episodes';
 import './payday.css';
 
-const star = (x: number, y: number, s: number) =>
-  `M${x} ${y - s}L${x + s * 0.3} ${y - s * 0.3}L${x + s} ${y}L${x + s * 0.3} ${y + s * 0.3}L${x} ${y + s}L${x - s * 0.3} ${y + s * 0.3}L${x - s} ${y}L${x - s * 0.3} ${y - s * 0.3}Z`;
 const STARS = [...Array(9)].map((_, i) => ({ x: 120 + ((i * 197) % 480), y: 330 + ((i * 131) % 450), t0: 2.2 + ((i * 0.37) % 1.3) }));
 
 /** 1쪽: 월급 들어온 날 */
@@ -50,49 +49,35 @@ function Page1({ t, custom, total, date }: { t: number; custom: Customization; t
   const burst = seg(t, 1.14, 1.5);
   return (
     <>
-      <div className="pc-hand" style={{ left: 100, top: 40, fontSize: 44, ...write(seg(t, 0, 0.55)) }}>{date} 날씨: 💰</div>
+      <DateLine date={date} p={seg(t, 0, 0.55)} />
       {t >= 2.04 && (
         <div className="pc-hand" style={{ left: 110, top: 140, fontSize: 62, color: '#e0533d', transformOrigin: '40% 50%', opacity: clamp(seg(t, 2.04, 2.26) * 3), transform: `scale(${lerp(2.4, 1, back(seg(t, 2.04, 2.26)))}) rotate(${lerp(-10, -3, seg(t, 2.04, 2.26))}deg)` }}>
           월급 들어온 날!!!
         </div>
       )}
-      <svg className="pc-layer" width="720" height="1280">
-        <ellipse cx={fx} cy={902} rx={120 * shS * sx} ry={16 * shS} fill={`rgba(90,70,40,${0.18 * shS})`} />
-      </svg>
+      <Layer><ShadowMark x={fx} y={900} sx={shS * sx} sy={shS} o={shS} /></Layer>
       {t >= 2.0 && t < 2.22 && [3, 2, 1].map((g) => <Ham key={g} custom={custom} action="cheer" x={fx} y={900 - eo(seg(t - g * 0.03, 2.0, 2.38)) * 260} sx={sx} sy={sy * 1.05} rot={0} opacity={0.14 * (4 - g)} />)}
       {t < 2.6 ? <><Coins list={coins} />{ham}</> : <>{ham}<Coins list={coins} /></>}
       {t >= 1.12 && (
         <div className="pc-note" style={{ left: lerp(390, 410, mv), top: lerp(395, 245, mv), transform: `scale(${ck * lerp(1, 0.72, mv)}) rotate(${7 - 4 * ck}deg)` }}>
-          <svg className="pc-doodle" width="300" height="150" style={{ position: 'absolute', overflow: 'visible' }}>
-            <rect x="4" y="4" width="290" height="140" rx="22" fill="#fff" stroke="#3a3a6a" strokeWidth="5" />
-            <path d="M40 144 L20 178 L80 144" fill="#fff" stroke="#3a3a6a" strokeWidth="5" strokeLinejoin="round" />
-          </svg>
+          <svg width="300" height="150" style={{ position: 'absolute', overflow: 'visible' }}><Art id="pay-ding" /></svg>
           <div className="pc-hand" style={{ left: 26, top: 14, fontSize: 40, color: '#e0533d' }}>띠링!</div>
-          <div className="pc-hand" style={{ left: 26, top: 66, fontSize: total >= 10_000_000 ? 40 : 50, color: '#1f9a5c' }}>+{won(total)}원</div>
+          <div className="pc-hand" style={{ left: 26, top: 66, fontSize: total >= 10_000_000 ? 39 : 44, color: '#1f9a5c' }}>+{won(total)}원</div>
         </div>
       )}
-      {burst > 0 && burst < 1 && (
-        <svg className="pc-layer pc-doodle" width="720" height="1280">
-          <g stroke="#3a3a6a" strokeWidth="6" strokeLinecap="round" opacity={1 - burst}>
-            {[...Array(12)].map((_, i) => {
-              const a = (i / 12) * Math.PI * 2, r1 = 170 + 60 * eo(burst), r2 = r1 + 50 * (1 - burst);
-              return <path key={i} d={`M${540 + Math.cos(a) * r1} ${470 + Math.sin(a) * r1 * 0.6} L${540 + Math.cos(a) * r2} ${470 + Math.sin(a) * r2 * 0.6}`} />;
-            })}
-          </g>
-        </svg>
-      )}
-      <svg className="pc-layer pc-doodle" width="720" height="1280">
-        <g fill="#ffd84a" stroke="#3a3a6a" strokeWidth="3">
-          {STARS.filter((s) => t >= s.t0).map((s, i) => (
-            <path key={i} d={star(s.x, s.y, 18 * back(seg(t, s.t0, s.t0 + 0.5)) * (0.7 + 0.3 * Math.sin((t - s.t0) * 12)))} />
-          ))}
-        </g>
-      </svg>
+      <Burst x={540} y={470} p={burst} r={170} n={12} far={60} flat={0.6} />
+      <Layer>
+        {STARS.filter((s) => t >= s.t0).map((s, i) => (
+          <g key={i} transform={`translate(${s.x} ${s.y}) rotate(${Math.sin((t - s.t0) * 5) * 10}) scale(${back(seg(t, s.t0, s.t0 + 0.5)) * (0.75 + 0.3 * Math.sin((t - s.t0) * 12))})`}><Art id="pay-star" /></g>
+        ))}
+      </Layer>
       <div className="pc-hand" style={{ left: 80, top: 430 - (t > 3.2 ? air * 0.5 : 0), fontSize: 46, transform: 'rotate(-8deg)', ...write(seg(t, 3.15, 3.6)) }}>부자다~♡</div>
     </>
   );
 }
 
+/** 청구서 이름 → 색연필 그림 */
+const BILL_ART: Record<string, string> = { 카드값: 'card', 월세: 'rent', 통신비: 'phone', 구독료: 'sub' };
 const SLOTS = [0, 1, 2, 3].map((i) => ({ x: 384 + (i % 2) * 16, y: 240 + i * 150, rot: i % 2 ? 4 : -4 }));
 
 /** 2쪽: 그리고 30분 뒤… (u = 2쪽 시작부터 흐른 시간) */
@@ -126,8 +111,7 @@ function Page2({ u, custom, total, bills, date }: { u: number; custom: Customiza
   const circle = seg(u, end + 0.05, end + 0.55);
   return (
     <>
-      <div className="pc-hand" style={{ left: 100, top: 40, fontSize: 44 }}>{date} 날씨: 💰</div>
-      <div className="pc-hand" style={{ left: 110, top: 140, fontSize: 54, ...write(seg(u, 0, 0.6)) }}>그리고 30분 뒤…</div>
+      <Heading u={u} date={date} text="그리고 30분 뒤…" />
       {bills.map((b, i) => {
         if (u < b.at - 0.25) return null;
         const s = SLOTS[i];
@@ -136,57 +120,35 @@ function Page2({ u, custom, total, bills, date }: { u: number; custom: Customiza
         const land = seg(u, b.at, b.at + 0.4);
         return (
           <div key={b.name} className="pc-bill" style={{ left: x, top: s.y, transform: `rotate(${r}deg) scale(${1 + 0.12 * (1 - eo(land)) * (land > 0 ? 1 : 0)})` }}>
-            <svg className="pc-crayon" width="260" height="120" style={{ position: 'absolute' }}>
-              <rect x="6" y="6" width="248" height="26" fill={b.color} />
-            </svg>
-            <svg className="pc-doodle" width="260" height="120" style={{ position: 'absolute', overflow: 'visible' }}>
-              <rect x="4" y="4" width="252" height="112" rx="8" fill="none" stroke="#3a3a6a" strokeWidth="5" />
-              <path d="M196 84 l22 8 M246 84 l-22 8" stroke="#3a3a6a" strokeWidth="5" strokeLinecap="round" />
-              <circle cx="206" cy="100" r="4" fill="#3a3a6a" /><circle cx="236" cy="100" r="4" fill="#3a3a6a" />
-            </svg>
+            <svg width="260" height="120" style={{ position: 'absolute', overflow: 'visible' }}><Art id={`pay-bill-${BILL_ART[b.name] ?? 'card'}`} /></svg>
             <div className="pc-hand" style={{ left: 20, top: 30, fontSize: 44, color: b.color }}>{b.name}</div>
             <div className="pc-hand" style={{ left: 22, top: 76, fontSize: 28 }}>-{won(b.amount)}</div>
           </div>
         );
       })}
-      {bills.map((b, i) => {
-        const p = seg(u, b.at, b.at + 0.35);
-        if (p <= 0 || p >= 1) return null;
-        const s = SLOTS[i];
-        return (
-          <svg key={i} className="pc-layer pc-doodle" width="720" height="1280">
-            <g stroke="#3a3a6a" strokeWidth="6" strokeLinecap="round" opacity={1 - p}>
-              {[...Array(10)].map((_, n) => {
-                const a = (n / 10) * Math.PI * 2, r1 = 140 + 50 * eo(p), r2 = r1 + 40 * (1 - p);
-                return <path key={n} d={`M${s.x + 130 + Math.cos(a) * r1} ${s.y + 60 + Math.sin(a) * r1 * 0.55} L${s.x + 130 + Math.cos(a) * r2} ${s.y + 60 + Math.sin(a) * r2 * 0.55}`} />;
-              })}
-            </g>
-          </svg>
-        );
-      })}
-      <svg className="pc-layer" width="720" height="1280">
-        <ellipse cx={240 + jit} cy={feet + 2} rx={120} ry={16} fill="rgba(90,70,40,.18)" />
-      </svg>
+      {bills.map((b, i) => <Burst key={b.name} x={SLOTS[i].x + 130} y={SLOTS[i].y + 60} p={seg(u, b.at, b.at + 0.35)} />)}
+      <Shadow x={240 + jit} y={feet} />
       <Ham custom={custom} action={action} x={240 + jit} y={feet} sx={1} sy={action === 'cry' ? 1 - 0.03 * Math.abs(Math.sin(u * 4)) : 1} rot={0} />
       <Coins list={staying} />
       <Coins list={flying} />
       <div className="pc-hand" style={{ left: 90, top: 1060, fontSize: 48, ...write(seg(u, 0.35, 0.8)) }}>
-        잔액: <span style={{ color: final ? '#e0533d' : '#3a3a6a', fontSize: final ? 64 : 48, display: 'inline-block', transform: final ? `scale(${1 + 0.35 * (1 - eo(seg(u, end, end + 0.35)))})` : undefined, transformOrigin: '0 70%' }}>{final ? won(LEFTOVER) : won(bal)}원</span>
+        <span className="pc-bal">잔액:</span><span style={{ color: final ? '#e0533d' : '#3a3a6a', fontSize: final ? 64 : 48, display: 'inline-block', transform: final ? `scale(${1 + 0.35 * (1 - eo(seg(u, end, end + 0.35)))})` : undefined, transformOrigin: '0 70%' }}>{final ? won(LEFTOVER) : won(bal)}원</span>
       </div>
-      {circle > 0 && (
-        <svg className="pc-layer pc-doodle" width="720" height="1280">
-          <path pathLength={1} style={drawn(circle)} d="M210 1100 C 160 1040, 330 1030, 450 1050 C 540 1065, 520 1150, 400 1158 C 290 1166, 190 1150, 205 1095" fill="none" stroke="#e0533d" strokeWidth="5" strokeLinecap="round" />
-        </svg>
-      )}
+      <RedCircle p={circle} />
       <div className="pc-hand" style={{ left: 392, top: 880, fontSize: 38, transform: 'rotate(-6deg)', ...write(seg(u, 5.3, 6.0)) }}>다음 달에 봐…ㅠ</div>
     </>
   );
 }
 
+const PAGE = { backgroundImage: `url(${artUrl('pay-page')})` };
+/** 그림 위에 덮는 종이 결: 빈 종이에서는 안 보이고, 햄스터와 글씨까지 색연필처럼 보이게 한다 */
+const GRAIN = { backgroundImage: `url(${artUrl('pay-grain')})` };
+
 export function PaydayCinema({ custom, total, dateKey, episode = 'bills', onDone }: { custom: Customization; total: number; dateKey: string; episode?: PaydayId; onDone: () => void }) {
   const bills = useMemo(() => paydayBills(total), [total]);
   const date = useMemo(() => diaryDate(dateKey), [dateKey]);
   const [t, setT] = useState(0);
+  useEffect(() => preloadArt((id) => id.startsWith('pay-')), []);
   const done = useRef(false);
   const finish = () => {
     if (done.current) return;
@@ -242,22 +204,20 @@ export function PaydayCinema({ custom, total, dateKey, episode = 'bills', onDone
 
   return (
     <div className="pcine" role="dialog" aria-modal="true" aria-label="월급날">
-      <svg width="0" height="0" style={{ position: 'absolute' }} aria-hidden>
-        <filter id="pc-wob"><feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves={2} seed={3} result="n" /><feDisplacementMap in="SourceGraphic" in2="n" scale="7" /></filter>
-        <filter id="pc-crayon"><feTurbulence type="fractalNoise" baseFrequency="1.6" numOctaves={1} seed={2} result="t" /><feColorMatrix in="t" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -1.6 1.15" result="m" /><feComposite in="SourceGraphic" in2="m" operator="in" /></filter>
-      </svg>
       <div className="pc-stage" style={{ transform: `translate(-50%,-50%) scale(${fit})` }} aria-hidden>
         {u > -0.6 && (
           <div className="pc-cam" style={cam2}>
-            <div className="pc-page" />
+            <div className="pc-page" style={PAGE} />
             {Ep ? <Ep u={Math.max(0, u)} custom={custom} total={total} date={date} /> : <Page2 u={Math.max(0, u)} custom={custom} total={total} bills={bills} date={date} />}
+            <div className="pc-grain" style={GRAIN} />
           </div>
         )}
         {flip < 1 && (
           <div className="pc-flip" style={{ transform: `perspective(1600px) rotateY(${-flip * 100}deg)` }}>
             <div className="pc-cam" style={cam(z, cx, cy)}>
-              <div className="pc-page" />
+              <div className="pc-page" style={PAGE} />
               <Page1 t={Math.min(t, PAGE_FLIP)} custom={custom} total={total} date={date} />
+              <div className="pc-grain" style={GRAIN} />
             </div>
             <div className="pc-shade" style={{ opacity: flip }} />
           </div>

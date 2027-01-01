@@ -3,7 +3,7 @@
 결과: src/assets/paint/*.webp + box.json (그림이 놓이는 자리. 쓰는 쪽 SVG 좌표)"""
 import sys,os,json,re,time; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from house import *
-import scene, house, eng, items, rooms
+import scene, house, eng, items, rooms, stage, pencil
 from multiprocessing import Pool
 OUT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'../../src/assets/paint')
 J={}
@@ -54,12 +54,19 @@ for u,(a,b_,ink) in {1000:('#a9cdf0','#d6e8fa','#4d7bad'),5000:('#f5b48a','#fcdc
     for i in range(6): add(f'note{u}-{i}',(-16,-10,32,20),lambda c,a=(b_ if i%3==0 else a),ink=ink,i=i: note(c,a,ink,i+2),px=3.4)
 add('coin',(-9,-7,18,17),lambda c: coinp(c,0,0,None),px=3.6)
 for k in('office','cafe','garden','camp','beach'): add('room-'+k,rooms.B_,getattr(rooms,'r_'+k),px=2.4,q=82)
+for k in stage.BG: add('st-'+k,stage.BX,None,px=stage.P,q=82)
+for n,d in stage.SPR.items(): add(n,d['box'],None,px=d['px'],q=86)
+for n,(b_,_,px,_2) in pencil.P.items(): add(n,b_,None,px=px,q=84)
 RAW=set()
 for n,(b_,fn) in items.FACE.items(): add(n,b_,lambda b,fn=fn: fn(b),px=6. if n.startswith(('eye','nose','beak')) else 5.); RAW.add(n)
 for d in items.FLAT: add(d['n'],tuple(d['b']),lambda b,d=d: items.flatjob(d),px=d['px'],q=84); RAW.add(d['n'])
 def run(n):
     box,fn,org,k,px,lux,q=J[n]; scene.LUX=lux
-    try: t=fn(box) if n in RAW else sprite(box,fn)
+    if n.startswith('pay-'):
+        try: t=pencil.job(n)
+        finally: eng.S=S
+        w,h=int(round(box[2]*px)),int(round(box[3]*px)); webp(down(t,w,h),f'{OUT}/{n}.webp',q); return n,[round(v,2) for v in box],None
+    try: t=stage.job(stage.SPR[n]) if n in stage.SPR else np.dstack([(lambda c:(c,np.ones(c.shape[:2],np.float32)))(stage.bg(n[3:]))[i] for i in(0,1)]) if n.startswith('st-') else fn(box) if n in RAW else sprite(box,fn)
     except Exception as e: import traceback; return n,None,traceback.format_exc()
     w,h=int(round(box[2]*px)),int(round(box[3]*px)); webp(down(t,w,h),f'{OUT}/{n}.webp',q); return n,[round((box[0]-org[0])*k,2),round((box[1]-org[1])*k,2),round(box[2]*k,2),round(box[3]*k,2)],None
 if __name__=='__main__':
@@ -69,4 +76,8 @@ if __name__=='__main__':
         for n,b,e in p.imap_unordered(run,ns):
             if e: print('!!',n,e)
             else: B[n]=b
+    if any(n.startswith('pay-') for n in ns):
+        for n,fn in(('pay-page',pencil.page),('pay-grain',pencil.grain_)): t,b,px=fn(); webp(t,f'{OUT}/{n}.webp',84); B[n]=list(b)
+    if any(n.startswith('st-') for n in ns): # 배경 바깥을 이어 칠할 색
+        E={k:['#%02x%02x%02x'%tuple(int(v) for v in r[::-1]) for r in(lambda a:(a[:4].mean((0,1)),a[-4:].mean((0,1))))(cv2.imread(f'{OUT}/st-{k}.webp'))] for k in stage.BG}; json.dump(E,open(f'{OUT}/stage.json','w'),separators=(',',':'))
     json.dump(dict(sorted(B.items())),open(bp,'w'),separators=(',',':')); print(len(ns),round(time.time()-t0,1),'s',sum(os.path.getsize(f'{OUT}/{f}') for f in os.listdir(OUT))//1024,'KB')

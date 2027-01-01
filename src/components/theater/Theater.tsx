@@ -12,7 +12,8 @@ import { DEFAULT_CUSTOM } from '../../domain/customization';
 import type { Customization, HamsterColor } from '../../domain/types';
 import { useBackHandler } from '../../backStack';
 import { buzz } from '../../haptics';
-import { Backdrop, Foreground } from './Backdrops';
+import { Art } from '../Art';
+import { Backdrop, Foreground, preloadSets } from './Backdrops';
 import { openSheet } from '../../sheets';
 import './theater.css';
 
@@ -229,6 +230,8 @@ export function Theater({ story, me, onClose, onSeen }: { story: Story; me: Cust
     setT(0);
   };
 
+  useEffect(() => preloadSets(story.cuts.flatMap((c) => c.panels.map((p) => p.bg.split(':')[0]))), [story]);
+
   // 재생 시계: 1초에 12번 화면을 갱신한다 (2프레임 끊어 움직이기)
   useEffect(() => {
     if (ended) return;
@@ -422,7 +425,7 @@ function PanelView({ i, panel, live, cast, me }: { i: number; panel: Panel; live
   return (
     <div
       ref={ref}
-      className={`panel panel-${i} shot-${live.shot} ${live.blur ? `blur-${live.blur}` : ''} ${live.glare ? 'glare' : ''} ${insert ? 'insert' : ''} ${drama ? 'drama' : ''}`}
+      className={`panel panel-${i} shot-${live.shot} ${live.blur ? `blur-${live.blur}` : ''} ${live.glare ? 'glare' : ''} ${insert ? 'insert' : ''} ${drama ? 'drama' : ''} ${flat ? 'plain' : ''}`}
       style={flat ? { background: flat } : undefined}
     >
       {insert ? (
@@ -513,7 +516,8 @@ function Insert({ bg, me }: { bg: string; me: Customization }) {
             <span>{msg}</span>
           </div>
           <svg className="scanner-pad" viewBox="0 0 60 60" aria-hidden>
-            <rect x="4" y="4" width="52" height="52" rx="12" fill="#2d2f3a" stroke="#4a3a2e" strokeWidth="3" />
+            <rect x="4" y="4" width="52" height="52" rx="12" fill="#23252f" stroke="#15161d" strokeWidth="2" />
+            <path d="M8 16 q0 -8 8 -8 h22 q-20 6 -30 26z" fill="#fff" opacity=".12" />
             <g fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
               <path d="M22 44 q-6 -14 4 -24 q10 -6 16 4" />
               <path d="M26 46 q-6 -14 2 -20 q8 -4 10 6 q2 8 -2 14" />
@@ -531,10 +535,7 @@ function Insert({ bg, me }: { bg: string; me: Customization }) {
     return (
       <div className="insert-wrap clock-wrap">
         <svg className="big-clock" viewBox="0 0 100 100">
-          <circle cx="50" cy="50" r="44" fill="#fffaf0" stroke="#4a3a2e" strokeWidth="5" />
-          {Array.from({ length: 12 }, (_, i) => (
-            <path key={i} d={`M50 ${i % 3 ? 12 : 10} V${i % 3 ? 16 : 19}`} stroke="#4a3a2e" strokeWidth={i % 3 ? 2 : 4} strokeLinecap="round" transform={`rotate(${i * 30} 50 50)`} />
-          ))}
+          <Art id="st-bigclock" />
           <path d="M50 50 V27" stroke="#4a3a2e" strokeWidth="5" strokeLinecap="round" transform={`rotate(${((hh % 12) + mm / 60) * 30} 50 50)`} />
           <path d="M50 50 V16" stroke="#4a3a2e" strokeWidth="3" strokeLinecap="round" transform={`rotate(${mm * 6} 50 50)`} />
           <path className="big-clock-sec" d="M50 54 V14" stroke="#e8504b" strokeWidth="1.4" strokeLinecap="round" />
@@ -735,10 +736,7 @@ function Desk() {
   return (
     <div className="desk" aria-hidden>
       <svg viewBox="0 0 120 40">
-        <rect x="28" y="0" width="52" height="22" rx="3" fill="#cfd6e0" stroke="#4a3a2e" strokeWidth="2.4" />
-        <circle cx="54" cy="11" r="3" fill="#fff" opacity=".8" />
-        <rect x="4" y="20" width="112" height="9" rx="3" fill="#dba76d" stroke="#4a3a2e" strokeWidth="2.4" />
-        <rect x="8" y="29" width="104" height="11" fill="#c4854a" stroke="#4a3a2e" strokeWidth="2.4" />
+        <Art id="st-desk" />
       </svg>
     </div>
   );

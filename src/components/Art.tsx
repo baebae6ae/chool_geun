@@ -16,3 +16,13 @@ export function Art({ id, x = 0, y = 0, sx = 1, className, style }: { id: string
   if (!b) return null;
   return <image href={artUrl(id)} x={x + b[0] * sx} y={y + b[1]} width={b[2] * sx} height={b[3]} preserveAspectRatio={sx === 1 ? undefined : 'none'} className={className} style={style} />;
 }
+
+/** 이 이름으로 시작하는 그림들을 미리 받아 둔다 (연출 중에 빈 자리가 번쩍이지 않게) */
+export function preloadArt(want: (id: string) => boolean) {
+  for (const id of Object.keys(boxes)) {
+    if (!want(id) || !artUrl(id)) continue;
+    const im = new Image();
+    im.src = artUrl(id);
+    im.decode?.().catch(() => {});
+  }
+}
