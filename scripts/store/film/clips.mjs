@@ -10,8 +10,8 @@ async function rec(name, hms, warm, frames, jump = () => 0, goal) {
   if (only && !only.includes(name)) return;
   const p = await open(b, '', { w: 412, h: 846, s: 3, at: new Date(`2027-03-16T${hms}`).getTime(), before: async (p) => { await hi(p); await p.addInitScript(seedState, goal); } });
   for (let i = 0; i < 100 && !(await p.$('.habitat')); i++) { await step(p, 50); await p.waitForTimeout(60); }
-  // 알림 창, "+100"(돈을 주는 앱처럼 보인다), 마지막 1분의 깜빡임은 뺀다
-  await p.addStyleTag({ content: '.overlay,.toast,[class*=toast],.habitat-bubble,.coin-pop{display:none!important}.clock-row *,.clock *{animation:none!important}' });
+  // 알림 창, "+100"(돈을 주는 앱처럼 보인다), 퇴근 직전 시계의 두근거림(찍으면 숫자가 빠진다)은 뺀다
+  await p.addStyleTag({ content: '.overlay,.toast,[class*=toast],.habitat-bubble,.coin-pop{display:none!important}.big-clock *{animation:none!important}' });
   for (let i = 0; i < warm; i++) await step(p, 100);
   const dir = `${S}/film/${name}`; fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(dir, { recursive: true }); const at = [];
   for (let i = 0; i < frames; i++) {
