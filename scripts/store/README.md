@@ -38,9 +38,11 @@
 
 캐릭터를 화면 가득 키워 연기시키면 그림판 애니메이션처럼 보인다. 영상의 주인공은 **휴대폰 속 진짜 앱 화면**이고, 햄스터는 앱에서 보이는 크기 그대로만 나온다. 휴대폰은 늘 같은 자리에 있고 장소와 햇빛만 바뀐다.
 
-- `toilet.mjs` 대본(장면·자막·카메라·효과음) / `film.frag` 휴대폰·책상·화장실·빛 / `clips.mjs` 앱 화면 녹화 / `film.mjs` 찍기
+- `videos.mjs` 네 편(toilet·meeting·second·coffee)의 대본: 장면·자막·카메라·효과음 / `film.frag` 휴대폰·소품·장소·빛 / `clips.mjs` 앱 화면 녹화 / `film.mjs` 찍기
+- 앱 화면은 지어내지 않는다. 시계를 빨리 돌려 진짜로 일어나는 일만 찍는다 (커피값을 정해 두고 9시 15분이 되면 "다 벌었어요!"로 바뀌는 것도 진짜 화면).
+- 마지막 장면(`loop`)의 끝 시각 = 첫 장면의 시작 시각. 장면 길이를 바꾸면 `clips.mjs`에서 시작 시각도 맞춘다.
 
-1. 개발 서버를 켜고 `node scripts/store/film/clips.mjs`
-2. `node scripts/store/film/film.mjs still 0.9,6.4,12` — 확인
-3. `node scripts/store/film/film.mjs audio`, `node scripts/store/film/film.mjs frames 10` (끊기면 `frames 10 300-572` 처럼 이어서)
-4. `ffmpeg -framerate 30 -i $STORE_ART/film/out/%04d.jpg -i $STORE_ART/film/sound.wav -vf "scale=in_range=pc:out_range=tv:out_color_matrix=bt709,hqdn3d=3:2.5:3.5:3,format=yuv420p" -c:v libx264 -crf 21 -maxrate 10M -bufsize 20M -color_range tv -c:a aac -b:a 160k -movflags +faststart -shortest out.mp4`
+1. 개발 서버를 켜고 `node scripts/store/film/clips.mjs` (일부만: `clips.mjs c1,loop`)
+2. `V=toilet node scripts/store/film/film.mjs still 0.9,6.4,12 40` — 확인
+3. `V=toilet node scripts/store/film/film.mjs audio`, `V=toilet node scripts/store/film/film.mjs frames 32` (일부만 다시: `frames 32 300-420`. 네 편을 동시에 돌리면 빠르다)
+4. `ffmpeg -framerate 30 -i $STORE_ART/film/out-$V/%04d.jpg -i $STORE_ART/film/sound-$V.wav -vf "scale=in_range=pc:out_range=tv:out_color_matrix=bt709,hqdn3d=2:1.5:3:3,format=yuv420p" -c:v libx264 -crf 20 -maxrate 10M -bufsize 20M -color_range tv -color_primaries bt709 -color_trc bt709 -colorspace bt709 -c:a aac -b:a 160k -movflags +faststart -shortest out.mp4`
