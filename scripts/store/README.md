@@ -43,4 +43,4 @@
 1. 개발 서버를 켜고 `node scripts/store/film/clips.mjs`
 2. `node scripts/store/film/film.mjs still 0.9,6.4,12` — 확인
 3. `node scripts/store/film/film.mjs audio`, `node scripts/store/film/film.mjs frames 10` (끊기면 `frames 10 300-572` 처럼 이어서)
-4. `ffmpeg -framerate 30 -i $STORE_ART/film/out/%04d.jpg -i $STORE_ART/film/sound.wav -vf "hqdn3d=1.5:1:4:3" -c:v libx264 -crf 17 -preset slow -pix_fmt yuv420p -c:a aac -b:a 160k -movflags +faststart -shortest out.mp4`
+4. `ffmpeg -framerate 30 -i $STORE_ART/film/out/%04d.jpg -i $STORE_ART/film/sound.wav -vf "scale=in_range=pc:out_range=tv:out_color_matrix=bt709,hqdn3d=3:2.5:3.5:3,format=yuv420p" -c:v libx264 -crf 21 -maxrate 10M -bufsize 20M -color_range tv -c:a aac -b:a 160k -movflags +faststart -shortest out.mp4`
