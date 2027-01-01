@@ -257,6 +257,16 @@ export function App() {
   const [calm, setCalm] = useState(false);
   // 켜거나 오래 비웠다 돌아오면, 밀린 돈이 쏟아지는 걸 다 본 다음에 창과 알림을 띄운다
   const [pouring, setPouring] = useState(!!state.settings && tab === 'home' && !reduceMotion);
+  // 퇴근 연출은 보고 있을 때만 한다. 다른 앱에 가 있는 동안 퇴근했으면 돌아왔을 때 처음부터
+  const [away, setAway] = useState(document.visibilityState === 'hidden');
+  const [freed, setFreed] = useState('');
+  const freedRef = useRef(freed);
+  freedRef.current = freed;
+  useEffect(() => {
+    const onVis = () => setAway(document.visibilityState === 'hidden');
+    document.addEventListener('visibilitychange', onVis);
+    return () => document.removeEventListener('visibilitychange', onVis);
+  }, []);
   useEffect(() => {
     if (reduceMotion) return;
     let id: ReturnType<typeof setTimeout> | undefined;
@@ -272,7 +282,12 @@ export function App() {
     let left = 0;
     const onVis = () => {
       if (document.visibilityState === 'hidden') left = Date.now();
-      else if (left && Date.now() - left > 5 * 60_000) hold();
+      else {
+        const today = dateKey(clockNow());
+        const d = getState().days[today];
+        const due = !!d?.clockedOut && !d.celebrated && freedRef.current !== today;
+        if (left && (due || Date.now() - left > 5 * 60_000)) hold();
+      }
     };
     document.addEventListener('visibilitychange', onVis);
     return () => {
@@ -281,7 +296,6 @@ export function App() {
     };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const quiet = calm || (pouring && tab === 'home');
-  const [freed, setFreed] = useState('');
   // 알림은 다른 창을 가리지 않게, 창이 다 닫힌 다음에 뜬다
   const holdToast = quiet || unseenGacha(state).length > 0 || cardDue || newsPending || !!whatsNewOpen;
   useEffect(() => {
@@ -315,11 +329,12 @@ export function App() {
   // 퇴근하면 방에서 한바탕 한 다음에 기록 카드가 올라온다. 퇴근 직전부터는 다른 창이 끼어들지 않는다
   const toEnd = today && !today.clockedOut ? dayBounds(today.date, today.schedule).end - now : Infinity;
   const lastCall = tab === 'home' && !reduceMotion && toEnd > -2000 && toEnd < 15_000;
-  const finale = !quiet && !!today?.clockedOut && !today.celebrated && freed !== key && tab === 'home' && !showSettings && !reduceMotion;
-  const pending = quiet || lastCall || finale ? [] : unseenGacha(state);
+  const finaleDue = !!today?.clockedOut && !today.celebrated && freed !== key && tab === 'home' && !showSettings && !reduceMotion;
+  const finale = finaleDue && !quiet && !away;
+  const pending = quiet || lastCall || finaleDue ? [] : unseenGacha(state);
   const gacha = pending[0];
   const clockOutDue = !quiet && !gacha && !!today?.clockedOut && !today.celebrated;
-  const showClockOut = clockOutDue && !finale;
+  const showClockOut = clockOutDue && !finaleDue;
   const houseUp = pendingHouseUp(state);
   const isPayday = daysUntilPayday(key, settings.payday) === 0;
   const showPayday = !quiet && !gacha && !clockOutDue && !showSettings && isPayday && state.paydaySeen !== key;
