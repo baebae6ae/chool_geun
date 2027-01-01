@@ -1,17 +1,16 @@
 import { createRequire } from 'module';
 import fs from 'fs';
+import { hiArt } from './promo-rec.mjs';
 const { chromium } = createRequire(process.cwd() + '/package.json')('playwright');
 const S = (process.env.STORE_ART ?? '/tmp/store-art'), O = `${S}/icon`;
 const b = await chromium.launch();
-// 고해상도 캐릭터 (털을 12배로 다시 굽는다)
+// 고해상도 캐릭터 (promo-hi.mjs가 만든, 줄이기 전 그림)
 const poses = [['idle', 'none'], ['smug', 'none'], ['wave', 'none'], ['idle', 'tie'], ['cheer', 'tie'], ['wave', 'tie']];
 await Promise.all(poses.map(async ([a, o]) => {
   if (fs.existsSync(`${O}/p-${a}-${o}.png`)) return;
-  const p = await b.newPage(); await p.goto('http://localhost:5179/?gallery&medals');
+  const p = await b.newPage(); await hiArt(p); await p.goto('http://localhost:5179/?gallery&medals');
   const png = await p.evaluate(async ([action, outfit]) => {
-    const [L, F, B, C] = await Promise.all(['/src/components/hamster/looks.ts', '/src/dev/furSpecs.ts', '/src/dev/fur.ts', '/src/shareCard.tsx'].map((x) => import(x)));
-    const look = L.lookOf('hamster', 'natural'); const sp = F.furSpecs(look); const real = window.fetch;
-    window.fetch = async (u) => { const m = String(u).match(/hamster-natural-(\w+)\.webp/); return m ? real(B.bakeFur(sp[m[1]], 13, 'image/png')) : real(u); };
+    const C = await import('/src/shareCard.tsx');
     return C.posePng({ species: 'hamster', color: 'natural', outfit, hat: 'none', hand: 'none', glasses: false }, { pose: 'front', action }, 1500);
   }, [a, o]);
   fs.writeFileSync(`${O}/p-${a}-${o}.png`, Buffer.from(png, 'base64'));

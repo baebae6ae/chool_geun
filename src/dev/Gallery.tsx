@@ -17,6 +17,8 @@ import { HOUSE_LEVELS } from '../components/habitat/House';
 import { ClockOutModal } from '../components/Modals';
 import { setDiary } from '../domain/diary';
 import type { AppState, DailyWork } from '../domain/types';
+import { Backdrop } from '../components/theater/Backdrops';
+import type { Bg } from '../domain/theater';
 import { DeskFront, SeasonDecor } from '../components/habitat/props';
 
 const FRONT: FrontAction[] = ['idle', 'sniff', 'groom', 'nibble', 'yawn', 'sip', 'look', 'type', 'typeFast', 'wave', 'stuff', 'sneeze', 'doze', 'dizzy', 'dance', 'cheer', 'heart', 'shy', 'hug', 'doom', 'meal', 'game', 'phone', 'read', 'shower', 'snack', 'smug', 'tongue', 'shrug', 'slowclap', 'phoneShow', 'earplug', 'phoneToss', 'hipsway', 'blowkiss', 'slam', 'cider', 'ahh', 'shock', 'cry', 'quake', 'rotten', 'resolve', 'headhold', 'kneel', 'soul', 'think', 'aha', 'tug', 'poke'];
@@ -44,6 +46,8 @@ export function Gallery() {
       </div>
     );
   }
+  // ?gallery&set=office — 썰 극장 배경만 (스토어 그림에 쓴다)
+  if (params.has('set')) return <div className="shorts" style={{ position: 'fixed', inset: 0, overflow: 'hidden' }}><Backdrop bg={params.get('set') as Bg} props={{}} /></div>;
   // ?gallery&vibe=monday|friday — 요일 분위기 방
   if (params.has('vibe')) {
     const v = params.get('vibe');

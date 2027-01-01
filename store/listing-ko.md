@@ -107,5 +107,5 @@ https://baebae6ae.github.io/chool_geun/privacy.html
 store/promo-video-1080p.mp4 (1920×1080, 32초, 효과음 있음·배경음악 없음)
 유튜브에 「공개」 또는 「일부 공개」로 올리고, 광고 끄고, 연령 제한 없이 → 그 주소를 「동영상」 칸에 넣기
 
-그래픽 이미지(1024×500): store/feature-graphic-1024x500.png (「출근하면 번 돈이 실시간으로」, 시계·번 돈 화면)
+그래픽 이미지(1024×500): store/feature-graphic-1024x500.png (「내 월급이 실시간으로 쌓여요」, 번 돈 판)
 유튜브 맞춤 썸네일(1280×720): store/youtube-thumbnail-1280x720.png, 앱 아이콘(512): store/icon-512.png

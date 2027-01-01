@@ -28,6 +28,6 @@ export async function step(p, ms) { await p.clock.runFor(ms); await p.evaluate((
 
 /** 크게 찍어도 선명하게: 앱에 넣으려고 줄이기 전의 그림(promo-hi.mjs)으로 바꿔 준다 */
 export async function hiArt(p) {
-  const give = (dir) => (r) => { if (r.request().resourceType() !== 'image') return r.continue(); const f = `${S}/hi2/${dir}/${new URL(r.request().url()).pathname.split('/').pop()}`; return fs.existsSync(f) ? r.fulfill({ path: f, contentType: 'image/webp' }) : r.continue(); };
+  const give = (dir) => (r) => { if (!['image', 'fetch'].includes(r.request().resourceType())) return r.continue(); const f = `${S}/hi2/${dir}/${new URL(r.request().url()).pathname.split('/').pop()}`; return fs.existsSync(f) ? r.fulfill({ path: f, contentType: 'image/webp' }) : r.continue(); };
   await p.route(/\/fur\/\d+\/[\w-]+\.webp/, give('fur')); await p.route(/\/assets\/paint\/[\w-]+\.webp/, give('paint'));
 }
