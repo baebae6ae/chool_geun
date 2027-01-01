@@ -33,3 +33,14 @@
 2. `SHORTS=$V node scripts/store/promo.mjs still 0,5,10` — 확인
 3. `SHORTS=$V node scripts/store/promo.mjs frames && SHORTS=$V node scripts/store/promo.mjs audio`
 4. 홍보 영상 5번과 같은 ffmpeg 명령에서 `frames` → `shorts-$V-frames`, `promo.wav` → `shorts-$V.wav`
+
+## 휴대폰 쇼츠 (`scripts/store/film/`)
+
+캐릭터를 화면 가득 키워 연기시키면 그림판 애니메이션처럼 보인다. 영상의 주인공은 **휴대폰 속 진짜 앱 화면**이고, 햄스터는 앱에서 보이는 크기 그대로만 나온다. 휴대폰은 늘 같은 자리에 있고 장소와 햇빛만 바뀐다.
+
+- `toilet.mjs` 대본(장면·자막·카메라·효과음) / `film.frag` 휴대폰·책상·화장실·빛 / `clips.mjs` 앱 화면 녹화 / `film.mjs` 찍기
+
+1. 개발 서버를 켜고 `node scripts/store/film/clips.mjs`
+2. `node scripts/store/film/film.mjs still 0.9,6.4,12` — 확인
+3. `node scripts/store/film/film.mjs audio`, `node scripts/store/film/film.mjs frames 10` (끊기면 `frames 10 300-572` 처럼 이어서)
+4. `ffmpeg -framerate 30 -i $STORE_ART/film/out/%04d.jpg -i $STORE_ART/film/sound.wav -vf "hqdn3d=1.5:1:4:3" -c:v libx264 -crf 17 -preset slow -pix_fmt yuv420p -c:a aac -b:a 160k -movflags +faststart -shortest out.mp4`
