@@ -11,7 +11,7 @@ import type { Customization, Species } from '../domain/types';
 import { back, clamp, eio, eo, lerp, seg } from '../components/payday/kit';
 import './promo.css';
 
-const look = (species: Species, outfit: Customization['outfit'] = 'none', extra: Partial<Customization> = {}): Customization => ({ species, color: 'natural', outfit, glasses: false, hat: 'none', hand: 'none', laptop: true, mug: true, deco: 'plant', bg: 'default', ...extra });
+export const look = (species: Species, outfit: Customization['outfit'] = 'none', extra: Partial<Customization> = {}): Customization => ({ species, color: 'natural', outfit, glasses: false, hat: 'none', hand: 'none', laptop: true, mug: true, deco: 'plant', bg: 'default', ...extra });
 const HAM = look('hamster', 'tie');
 const BOSS = look('cat', 'suit', { glasses: true });
 
@@ -19,32 +19,32 @@ const BOSS = look('cat', 'suit', { glasses: true });
 export const T = { wake: 0, money: 2.75, cider: 7.3, theater: 13.1, dragon: 18.6, house: 24.2, end: 28.4, stop: 32.2 } as const;
 const IN = 0.38;
 
-type P = { t: number };
+export type P = { t: number };
 /** 조건에 맞는 마지막 것 */
-const last = <X,>(list: readonly X[], ok: (x: X) => boolean): X => list.filter(ok).pop() ?? list[0];
-const at = (s: CSSProperties): CSSProperties => ({ position: 'absolute', ...s });
-const shake = (t: number, a: number, d: number, amp: number) => {
+export const last = <X,>(list: readonly X[], ok: (x: X) => boolean): X => list.filter(ok).pop() ?? list[0];
+export const at = (s: CSSProperties): CSSProperties => ({ position: 'absolute', ...s });
+export const shake = (t: number, a: number, d: number, amp: number) => {
   if (t < a || t > a + d) return '';
   const k = (1 - (t - a) / d) ** 2;
   return `translate(${Math.sin(t * 97) * amp * k}px, ${Math.cos(t * 83) * amp * k}px) rotate(${Math.sin(t * 71) * amp * 0.03 * k}deg)`;
 };
 /** 글자가 튀어나오며 찍힌다 */
-function Pop({ t, a, children, style, from = 0.3, r = 0, d = 0.34 }: { t: number; a: number; children: ReactNode; style?: CSSProperties; from?: number; r?: number; d?: number }) {
+export function Pop({ t, a, children, style, from = 0.3, r = 0, d = 0.34 }: { t: number; a: number; children: ReactNode; style?: CSSProperties; from?: number; r?: number; d?: number }) {
   if (t < a) return null;
   const k = seg(t, a, a + d);
   return <div style={{ ...at({}), ...style, opacity: clamp(k * 4), transform: `rotate(${r}deg) scale(${lerp(from, 1, back(k))})` }}>{children}</div>;
 }
 /** 쾅 찍히는 글자 (크게 왔다가 내려앉는다) */
-const Slam = (p: { t: number; a: number; children: ReactNode; style?: CSSProperties; r?: number }) => <Pop {...p} from={2.6} d={0.22} />;
-const Actor = ({ c, action, x, y, w, flip = false, style = '' }: { c: Customization; action: FrontAction; x: number; y: number; w: number; flip?: boolean; style?: string }) => (
+export const Slam = (p: { t: number; a: number; children: ReactNode; style?: CSSProperties; r?: number }) => <Pop {...p} from={2.6} d={0.22} />;
+export const Actor = ({ c, action, x, y, w, flip = false, style = '' }: { c: Customization; action: FrontAction; x: number; y: number; w: number; flip?: boolean; style?: string }) => (
   <div style={at({ left: x - w / 2, top: y - w * 0.9, width: w, height: w, transformOrigin: '50% 90%', transform: `${style} scaleX(${flip ? -1 : 1})` })}>
     <HamsterSprite custom={c} pose={{ pose: 'front', action }} />
   </div>
 );
-const Rays = ({ t, a = '#fff6', b = 'transparent', n = 16, x = 50, y = 50 }: { t: number; a?: string; b?: string; n?: number; x?: number; y?: number }) => (
+export const Rays = ({ t, a = '#fff6', b = 'transparent', n = 16, x = 50, y = 50 }: { t: number; a?: string; b?: string; n?: number; x?: number; y?: number }) => (
   <div style={at({ inset: -700, background: `repeating-conic-gradient(from ${t * 14}deg at ${x}% ${y}%, ${a} 0 ${180 / n}deg, ${b} ${180 / n}deg ${360 / n}deg)` })} />
 );
-const Clip = ({ name, t, style }: { name: string; t: number; style?: CSSProperties }) => <img alt="" src={`/pclip/${name}/${String(Math.max(0, Math.round(t * 30))).padStart(4, '0')}.jpg`} style={style} />;
+export const Clip = ({ name, t, style }: { name: string; t: number; style?: CSSProperties }) => <img alt="" src={`/pclip/${name}/${String(Math.max(0, Math.round(t * 30))).padStart(4, '0')}.jpg`} style={style} />;
 const Pill = ({ c, children }: { c: string; children: ReactNode }) => <span className="pr-pill" style={{ background: c }}>{children}</span>;
 
 /* 1. 자다가 → 9시 → 눈 번쩍 */

@@ -1,0 +1,7 @@
+.pr.sh { width: 1080px; height: 1920px; }
+.pr h1.sh-cap { display: inline-block; color: #fff; line-height: 1.1; -webkit-text-stroke: 30px #1d0b0a; paint-order: stroke fill; text-shadow: 0 10px 40px #000a; }
+.pr h1.sh-cap.hot { color: #ffd24a; }
+.sh-tag { display: flex; align-items: center; gap: 30px; padding: 24px 54px 24px 28px; border-radius: 54px; background: #fffaf0; box-shadow: 0 16px 60px #000a; white-space: nowrap; }
+.sh-tag img { width: 150px; border-radius: 36px; }
+.sh-tag b { display: block; font-weight: 400; font-size: 84px; line-height: 1.1; color: #5b3a2a; }
+.sh-tag small { font-size: 44px; color: #8b5f4a; }

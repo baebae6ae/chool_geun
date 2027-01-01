@@ -14,6 +14,7 @@ const EscapeDev = lazy(() => import('./dev/EscapeDev').then((m) => ({ default: m
 const PaydayDev = lazy(() => import('./dev/PaydayDev').then((m) => ({ default: m.PaydayDev })));
 const DragonDev = lazy(() => import('./dev/DragonDev').then((m) => ({ default: m.DragonDev })));
 const Promo = lazy(() => import('./dev/Promo').then((m) => ({ default: m.Promo })));
+const Shorts = lazy(() => import('./dev/Shorts').then((m) => ({ default: m.Shorts })));
 const params = new URLSearchParams(location.search);
 const isGallery = params.has('gallery');
 const isDiag = params.has('diag');
@@ -22,11 +23,12 @@ const isDragon = params.has('dragon');
 const isPayday = params.has('payday');
 const isEscape = params.has('escape');
 const isPromo = params.has('promo');
+const isShorts = params.has('shorts');
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    {isGallery || isDiag || isTheater || isDragon || isPayday || isEscape || isPromo ? (
-      <Suspense>{isPromo ? <Promo /> : isDiag ? <Diag /> : isTheater ? <TheaterDev /> : isDragon ? <DragonDev /> : isPayday ? <PaydayDev /> : isEscape ? <EscapeDev /> : <Gallery />}</Suspense>
+    {isGallery || isDiag || isTheater || isDragon || isPayday || isEscape || isPromo || isShorts ? (
+      <Suspense>{isShorts ? <Shorts /> : isPromo ? <Promo /> : isDiag ? <Diag /> : isTheater ? <TheaterDev /> : isDragon ? <DragonDev /> : isPayday ? <PaydayDev /> : isEscape ? <EscapeDev /> : <Gallery />}</Suspense>
     ) : (
       <ErrorBoundary>
         <App />

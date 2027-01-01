@@ -18,3 +18,12 @@
 3. `node scripts/store/promo.mjs still 1,5,9` — 원하는 초만 확인
 4. `node scripts/store/promo.mjs frames && node scripts/store/promo.mjs audio`
 5. `ffmpeg -framerate 30 -i $STORE_ART/frames/%04d.jpg -i $STORE_ART/promo.wav -vf "scale=in_range=pc:out_range=tv:out_color_matrix=bt709,format=yuv420p" -color_range tv -colorspace bt709 -color_primaries bt709 -color_trc bt709 -c:v libx264 -crf 22 -preset medium -c:a aac -b:a 160k -shortest -movflags +faststart store/promo-video-1080p.mp4`
+
+## 세로 쇼츠 (`store/shorts/`)
+
+장면 구성은 `src/dev/Shorts.tsx` (`?shorts`). 마지막 프레임이 첫 프레임으로 이어진다. 홍보 영상 1번까지 해 둔 뒤:
+
+1. `node scripts/store/shorts-clips.mjs` — 앱의 드래곤 장면을 세로로 찍기 (찍는 동안 소스를 고치면 화면이 깨진다)
+2. `SHORTS=1 node scripts/store/promo.mjs still 0,5,10` — 확인
+3. `SHORTS=1 node scripts/store/promo.mjs frames && SHORTS=1 node scripts/store/promo.mjs audio`
+4. 홍보 영상 5번과 같은 ffmpeg 명령에서 `frames` → `shorts-frames`, `promo.wav` → `shorts.wav`
