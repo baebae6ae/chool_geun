@@ -24,7 +24,7 @@ interface Props {
 /** 이 장소들에 쓰는 그림을 미리 받아 둔다 (컷이 바뀔 때 빈 배경이 번쩍이지 않게) */
 export function preloadSets(bgs: string[]) {
   const want = new Set([...bgs, 'desk', 'clock', ...(bgs.includes('clock') ? ['bigclock'] : [])]);
-  preloadArt((id) => want.has(id.match(/^st-([a-z]+)/)?.[1] ?? ''));
+  return preloadArt((id) => want.has(id.match(/^st-([a-z]+)/)?.[1] ?? ''));
 }
 
 const Svg = ({ children, className = '' }: { children: ReactNode; className?: string }) => (

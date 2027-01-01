@@ -3,6 +3,7 @@
  * 사이트에 올린 pals.json에 새 친구가 있으면 앱 업데이트 없이 받아서 목록에 붙인다 (그림도 사이트에서 가져온다).
  * 새 친구 넣기: palArt.tsx에 그림 → `npm run finds pal/<id>` → pals.json 맨 아래에 한 줄.
  */
+import { packed } from '../pack';
 import bundled from '../content/pals.json';
 
 export type PalMove = 'hop' | 'slow' | 'dash' | 'shake';
@@ -51,7 +52,10 @@ try {
 }
 
 /** 그림 주소: 앱에 든 친구는 앱에서, 나중에 온 친구는 사이트에서 */
-export const palUrl = (id: string, blink = false) => `${inApp.has(id) ? import.meta.env.BASE_URL : SITE}fur/pal/${id}${blink ? '-z' : ''}.webp`;
+export const palUrl = (id: string, blink = false) => {
+  const file = `${id}${blink ? '-z' : ''}`;
+  return inApp.has(id) ? packed(`pal/${file}`, `${import.meta.env.BASE_URL}fur/pal/${file}.webp`) : `${SITE}fur/pal/${file}.webp`;
+};
 
 export async function refreshPals(fetcher: typeof fetch = fetch): Promise<boolean> {
   try {

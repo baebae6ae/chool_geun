@@ -2,6 +2,7 @@
  * 통째로 뒤집어쓰는 옷 (삼각김밥·식빵). 얼굴 구멍이 난 껍데기 그림을 몸 위에 덮는다.
  * 껍데기는 src/dev/Finds.tsx에서 그리고 `npm run finds`로 public/fur/wear에 굽는다.
  */
+import { packed } from '../../pack';
 import type { OutfitId } from '../../domain/types';
 
 export type View = 'front' | 'side' | 'loaf';
@@ -23,5 +24,5 @@ export const SHELL: Partial<Record<OutfitId, Record<View, string>>> = {
   },
 };
 export const ellipsePath = ([cx, cy, rx, ry]: Hole) => `M${cx - rx} ${cy} a${rx} ${ry} 0 1 0 ${rx * 2} 0 a${rx} ${ry} 0 1 0 ${-rx * 2} 0Z`;
-export const shellUrl = (id: OutfitId, view: View) => `${import.meta.env.BASE_URL}fur/wear/${id}-${view}.webp`;
-export const TOUPEE_URL = `${import.meta.env.BASE_URL}fur/wear/toupee.webp`;
+export const shellUrl = (id: OutfitId, view: View) => packed(`wear/${id}-${view}`, `${import.meta.env.BASE_URL}fur/wear/${id}-${view}.webp`);
+export const toupeeUrl = () => packed('wear/toupee', `${import.meta.env.BASE_URL}fur/wear/toupee.webp`);

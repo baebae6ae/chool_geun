@@ -12,6 +12,7 @@ import { buzz } from '../../haptics';
 import { BURST, CINEMA_END, diaryDate, GRAB_DUR, grabAt, LEFTOVER, PAGE2, PAGE_FLIP, paydayBills, PILE, sfxCues, withPage1, type CinemaBill, type PaydayId } from '../../domain/paydayCinema';
 import { playCues } from './paydaySfx';
 import { Art, artUrl, preloadArt } from '../Art';
+import { openPack, within } from '../../pack';
 import { back, Burst, clamp, Coins, DateLine, ei, eio, eo, Ham, Heading, Layer, lerp, RedCircle, seg, Shadow, ShadowMark, won, write } from './kit';
 import { EPISODES } from './episodes';
 import './payday.css';
@@ -140,15 +141,27 @@ function Page2({ u, custom, total, bills, date }: { u: number; custom: Customiza
   );
 }
 
-const PAGE = { backgroundImage: `url(${artUrl('pay-page')})` };
+const page = () => ({ backgroundImage: `url(${artUrl('pay-page')})` });
 /** 그림 위에 덮는 종이 결: 빈 종이에서는 안 보이고, 햄스터와 글씨까지 색연필처럼 보이게 한다 */
-const GRAIN = { backgroundImage: `url(${artUrl('pay-grain')})` };
+const grain = () => ({ backgroundImage: `url(${artUrl('pay-grain')})` });
 
-export function PaydayCinema({ custom, total, dateKey, episode = 'bills', onDone }: { custom: Customization; total: number; dateKey: string; episode?: PaydayId; onDone: () => void }) {
+interface Props { custom: Customization; total: number; dateKey: string; episode?: PaydayId; onDone: () => void }
+
+/** 그림이 다 준비된 뒤에 시작한다 (종이가 빈 채로 이야기가 흘러가지 않게) */
+export function PaydayCinema(props: Props) {
+  const [ok, setOk] = useState(false);
+  useEffect(() => {
+    void within(openPack('stage', true).then(() => preloadArt((id) => id.startsWith('pay-'))), 3000).then(() => setOk(true));
+  }, []);
+  return ok ? <Cinema {...props} /> : <div className="pcine" />;
+}
+
+function Cinema({ custom, total, dateKey, episode = 'bills', onDone }: Props) {
+  const PAGE = useMemo(page, []);
+  const GRAIN = useMemo(grain, []);
   const bills = useMemo(() => paydayBills(total), [total]);
   const date = useMemo(() => diaryDate(dateKey), [dateKey]);
   const [t, setT] = useState(0);
-  useEffect(() => preloadArt((id) => id.startsWith('pay-')), []);
   const done = useRef(false);
   const finish = () => {
     if (done.current) return;

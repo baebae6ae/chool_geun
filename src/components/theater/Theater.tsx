@@ -12,6 +12,8 @@ import { DEFAULT_CUSTOM } from '../../domain/customization';
 import type { Customization, HamsterColor } from '../../domain/types';
 import { useBackHandler } from '../../backStack';
 import { buzz } from '../../haptics';
+import { lookOf, warmLook } from '../hamster/looks';
+import { openPack, within } from '../../pack';
 import { Art } from '../Art';
 import { Backdrop, Foreground, preloadSets } from './Backdrops';
 import { openSheet } from '../../sheets';
@@ -230,7 +232,14 @@ export function Theater({ story, me, onClose, onSeen }: { story: Story; me: Cust
     setT(0);
   };
 
-  useEffect(() => preloadSets(story.cuts.flatMap((c) => c.panels.map((p) => p.bg.split(':')[0]))), [story]);
+  // 제목이 떠 있는 동안 배경과 배우를 준비한다. 늦으면 제목을 조금 더 보여준다
+  const ready = useRef(false);
+  useEffect(() => {
+    ready.current = false;
+    const sets = openPack('stage', true).then(() => preloadSets(story.cuts.flatMap((c) => c.panels.map((p) => p.bg.split(':')[0]))));
+    const actors = Object.values(cast).map((a) => warmLook(lookOf(a.custom.species ?? 'hamster', a.custom.color)));
+    void within(Promise.all([sets, ...actors]), 5000).then(() => (ready.current = true));
+  }, [story, cast]);
 
   // 재생 시계: 1초에 12번 화면을 갱신한다 (2프레임 끊어 움직이기)
   useEffect(() => {
@@ -244,7 +253,9 @@ export function Theater({ story, me, onClose, onSeen }: { story: Story; me: Cust
       if (!c.paused) {
         c.t += dt;
         const len = c.idx < 0 ? TITLE_MS : story.cuts[c.idx].ms;
-        if (c.t >= len) {
+        if (c.idx < 0 && c.t >= len && !ready.current) {
+          c.t = len;
+        } else if (c.t >= len) {
           go(c.idx + 1);
         } else if (now - lastTick >= TICK) {
           lastTick = now;

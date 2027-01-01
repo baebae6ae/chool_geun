@@ -1,6 +1,6 @@
 import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
-import { inlineFur } from './components/hamster/looks';
+import { inlineFur, lookOf, warmLook } from './components/hamster/looks';
 import { HamsterSprite, type FrontAction, type Pose, type SideAction } from './components/hamster/HamsterSprite';
 import type { Customization } from './domain/types';
 import { isNative } from './platform';
@@ -133,7 +133,7 @@ const INK2 = '#675842';
 const PENCIL = '#c9985f';
 
 /** 햄스터 스프라이트를 화면 밖에서 그려 독립된 SVG 문자열로 만든다 */
-function hamsterSvg(custom: Customization, pose: Pose, size: number, tired = false): string {
+function hamsterSvg(custom: Customization, pose: Pose, size: number, tired = false, pad = 0): string {
   const host = document.createElement('div');
   const root = createRoot(host);
   flushSync(() => root.render(<HamsterSprite custom={custom} pose={pose} className="no-shadow" still />));
@@ -142,9 +142,10 @@ function hamsterSvg(custom: Customization, pose: Pose, size: number, tired = fal
   if (svg) {
     svg.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
     const vb = svg.getAttribute('viewBox')!.split(' ').map(Number);
-    const ratio = vb[2] / vb[3];
-    svg.setAttribute('width', String(Math.round(ratio >= 1 ? size : size * ratio)));
-    svg.setAttribute('height', String(Math.round(ratio >= 1 ? size / ratio : size)));
+    const k = size / Math.max(vb[2], vb[3]);
+    svg.setAttribute('viewBox', `${vb[0] - pad} ${vb[1] - pad} ${vb[2] + pad * 2} ${vb[3] + pad * 2}`);
+    svg.setAttribute('width', String(Math.round((vb[2] + pad * 2) * k)));
+    svg.setAttribute('height', String(Math.round((vb[3] + pad * 2) * k)));
     svg.removeAttribute('class');
     const inner = svg.innerHTML;
     const tint = `<filter id="tired-tint" color-interpolation-filters="sRGB"><feColorMatrix type="saturate" values="0.5"/><feColorMatrix type="hueRotate" values="36"/><feComponentTransfer><feFuncR type="linear" slope="0.9"/><feFuncG type="linear" slope="0.9"/><feFuncB type="linear" slope="0.86"/></feComponentTransfer></filter>`;
@@ -157,9 +158,10 @@ function hamsterSvg(custom: Customization, pose: Pose, size: number, tired = fal
   return out;
 }
 
-/** 캐릭터 한 자세를 그림 한 장으로 (공유 카드·위젯·퇴근 탈출용) */
-export async function hamsterImage(custom: Customization, pose: Pose, size: number, tired = false): Promise<HTMLImageElement> {
-  return loadImage('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(await inlineFur(hamsterSvg(custom, pose, size, tired))));
+/** 캐릭터 한 자세를 그림 한 장으로 (공유 카드·위젯용). pad: 틀 밖으로 나온 꼬리·모자가 잘리지 않게 두르는 여백 */
+export async function hamsterImage(custom: Customization, pose: Pose, size: number, tired = false, pad = 0): Promise<HTMLImageElement> {
+  await warmLook(lookOf(custom.species ?? 'hamster', custom.color));
+  return loadImage('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(await inlineFur(hamsterSvg(custom, pose, size, tired, pad))));
 }
 
 export function loadImage(src: string): Promise<HTMLImageElement> {
@@ -353,7 +355,7 @@ export async function renderCard(d: CardData): Promise<Blob> {
   const side = c.pose.pose === 'side';
   const base = side ? 560 : 520;
   const size = Math.round(base * c.scale);
-  const img = await hamsterImage(d.custom, c.pose, size, d.tired);
+  const img = await hamsterImage(d.custom, c.pose, size, d.tired, 30);
   ctx.translate(fx + fw / 2 + (c.x ?? 0) * fw, fy + fh / 2 + (c.y ?? 0) * fh + (side ? 20 : 0));
   if (c.rot) ctx.rotate((c.rot * Math.PI) / 180);
   if (c.flip) ctx.scale(-1, 1);

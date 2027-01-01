@@ -3,6 +3,7 @@
  * 털은 미리 구워 둔 이미지(public/fur)로 그리고, 여기에는 그 이미지를 놓을 틀과 선·손발 색만 있다.
  * 털 그림을 고치려면 src/dev/furSpecs.ts를 바꾸고 `npm run fur`로 다시 굽는다.
  */
+import { decodeAll, openPack, packed, within } from '../../pack';
 import { COLORS } from '../../domain/customization';
 import type { HamsterColor, Species } from '../../domain/types';
 import { hex, mix, rgb } from './color';
@@ -119,21 +120,37 @@ export function lookOf(sp: Species, color: HamsterColor): Look {
 
 /** 털 이미지 주소. 다시 구우면 FUR_VERSION을 올린다 (예전 그림이 저장돼 있어도 새로 받게) */
 export const FUR_VERSION = 2;
-export const partUrl = (l: Look, part: PartId) => `${import.meta.env.BASE_URL}fur/${FUR_VERSION}/${l.sp}-${l.color}-${part}.webp`;
+export const partUrl = (l: Look, part: PartId) => packed(`fur/${l.sp}-${l.color}-${part}`, `${import.meta.env.BASE_URL}fur/${FUR_VERSION}/${l.sp}-${l.color}-${part}.webp`);
 
-const warmed = new Set<string>();
-/** 자세가 바뀔 때 깜빡이지 않게 이 캐릭터의 모든 부위를 미리 받아 둔다 */
-export function warmLook(l: Look) {
-  const id = `${l.sp}-${l.color}`;
-  if (warmed.has(id) || typeof Image === 'undefined') return;
-  warmed.add(id);
-  for (const p of PARTS) if (boxOf(l.sp, p)) new Image().src = partUrl(l, p);
+const warmed = new Map<Look, Promise<void>>();
+const ready = new Set<Look>();
+const waiting = new Set<() => void>();
+export const isReady = (l: Look) => ready.has(l);
+export const onReady = (f: () => void) => {
+  waiting.add(f);
+  return () => void waiting.delete(f);
+};
+/** 이 캐릭터의 모든 부위를 미리 풀어 둔다. 다 되기 전에는 그리지 않아서 눈만 먼저 떠다니지 않는다 */
+export function warmLook(l: Look): Promise<void> {
+  let p = warmed.get(l);
+  if (!p) {
+    const load = async () => {
+      await openPack(`${l.sp}-${l.color}`);
+      await decodeAll(PARTS.filter((x) => boxOf(l.sp, x)).map((x) => partUrl(l, x)), true);
+    };
+    p = within(load().catch(() => {}), 6000).then(() => {
+      ready.add(l);
+      waiting.forEach((f) => f());
+    });
+    warmed.set(l, p);
+  }
+  return p;
 }
 
 const inlined = new Map<string, Promise<string>>();
 /** 그림 파일로 내보낼 때: SVG 속 그림(털·옷·얼굴)을 글자로 바꿔 넣는다 (SVG를 그림으로 만들면 바깥 파일을 못 읽는다) */
 export async function inlineFur(svg: string): Promise<string> {
-  const urls = [...new Set([...svg.matchAll(/href="([^"]+\.webp)"/g)].map((m) => m[1]))];
+  const urls = [...new Set([...svg.matchAll(/href="(blob:[^"]+|[^"]+\.webp)"/g)].map((m) => m[1]))];
   const data = await Promise.all(
     urls.map((u) => {
       let p = inlined.get(u);

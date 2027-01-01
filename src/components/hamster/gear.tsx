@@ -1,7 +1,7 @@
 /** 캐릭터가 입고 쓰고 드는 것들: 모자, 손에 든 사무용품, 일과 소품. 밑그림은 src/dev/vector/gear.tsx */
 import type { Customization } from '../../domain/types';
 import { Art, hasArt } from '../Art';
-import { TOUPEE_URL } from './costume';
+import { toupeeUrl } from './costume';
 import type { FrontAction } from './HamsterSprite';
 
 export const INK = '#7a5040';
@@ -33,7 +33,7 @@ export function HeldProp({ action }: { action: FrontAction }) {
 }
 
 export function Hat({ id, side }: { id: Customization['hat']; side: boolean }) {
-  if (id === 'toupee') return <image href={TOUPEE_URL} x="-46" y="-43" width="96" height="64" />;
+  if (id === 'toupee') return <image href={toupeeUrl()} x="-46" y="-43" width="96" height="64" />;
   return <Art id={side && hasArt(`hat-${id}-side`) ? `hat-${id}-side` : `hat-${id}`} />;
 }
 

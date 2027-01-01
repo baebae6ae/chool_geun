@@ -4,12 +4,12 @@
  * - 팔은 손이 갈 자리만 정하면 어깨 쪽에서 뻗어 나온다. 팔 뿌리는 몸 털에 스며들어 잘린 선이 없다.
  * - 정면 viewBox 0 0 120 120 (바닥 y≈107), 옆·자는 자세 0 0 140 100 (바닥 y≈92)
  */
-import { createContext, useContext, useEffect, useId, type CSSProperties, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useId, useRef, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react';
 import type { Customization, Species } from '../../domain/types';
 import { ellipsePath, HOLE, SHELL, shellUrl, VIEW_BOX, type View } from './costume';
 import { Art } from '../Art';
 import { HandItem, Hat, HeldProp, INK, CiderCan, PhoneScreen, Seed } from './gear';
-import { ARM, boxOf, EAR_PATH, EYE_DX, EYE_DY, earOf, FY, LOAF, lookOf, MOCHI, MOCHI_S, partUrl, SFY, warmLook, type EarKind, type Look, type PartId } from './looks';
+import { ARM, boxOf, EAR_PATH, EYE_DX, EYE_DY, earOf, FY, isReady, LOAF, lookOf, MOCHI, MOCHI_S, onReady, partUrl, SFY, warmLook, type EarKind, type Look, type PartId } from './looks';
 import './hamster.css';
 
 export type FrontAction =
@@ -89,8 +89,16 @@ const TONGUE = '#ff9c96';
 const BLUE_EYE = '#6cbcf0';
 
 export function HamsterSprite({ custom, pose, className = '', still = false }: Props) {
-  const v = lookOf(custom.species ?? 'hamster', custom.color);
-  useEffect(() => warmLook(v), [v]);
+  const want = lookOf(custom.species ?? 'hamster', custom.color);
+  const ok = useSyncExternalStore(onReady, () => isReady(want), () => true);
+  useEffect(() => void warmLook(want), [want]);
+  // 털이 다 준비되기 전: 색·종을 바꾸는 중이면 쓰던 모습을 그대로 두고, 처음이면 숨겨 뒀다가 한 번에 나타난다
+  const last = useRef<Look | null>(null);
+  useEffect(() => {
+    if (ok) last.current = want;
+  }, [ok, want]);
+  const v = ok ? want : (last.current ?? want);
+  if (!ok && !last.current) className += ' hs-wait';
   if (pose.pose === 'front') return <FrontView v={v} action={pose.action} custom={custom} className={className} still={still} />;
   if (pose.action === 'sleep') return <SleepView v={v} custom={custom} className={className} />;
   return <SideView v={v} action={pose.action} custom={custom} className={className} />;
@@ -98,6 +106,7 @@ export function HamsterSprite({ custom, pose, className = '', still = false }: P
 
 /** 구워 둔 털 이미지 한 장 */
 function Fur({ v, part }: { v: Look; part: PartId }) {
+  if (!isReady(v)) return null; // 준비되기 전에 주소를 내주면 낱장을 따로 또 받는다
   const b = boxOf(v.sp, part);
   return b && <image href={partUrl(v, part)} x={b[0]} y={b[1]} width={b[2]} height={b[3]} />;
 }

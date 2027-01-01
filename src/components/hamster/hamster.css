@@ -610,3 +610,6 @@
 @keyframes hs-tug { 0% { transform: translateX(0); } 50% { transform: translateX(3px); } }
 .hs-front.act-tug .hs-bob { animation: hs-tug-body 0.26s steps(2) infinite; transform-origin: 60px 110px; }
 @keyframes hs-tug-body { 0% { transform: rotate(4deg) translateX(1px); } 50% { transform: rotate(7deg) translateX(3px); } }
+
+/* 털 그림이 다 준비될 때까지 숨긴다 (눈·코만 먼저 떠다니지 않게) */
+.hs.hs-wait { visibility: hidden; }
