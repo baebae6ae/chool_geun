@@ -266,8 +266,28 @@ textarea:focus { outline: 0; border-color: var(--accent); }
   border-radius: 28px;
   box-shadow: inset 0 0 0 1.5px rgba(107, 63, 49, 0.1), var(--shadow);
 }
-.office-obj { filter: drop-shadow(0 3px 2px rgba(107, 63, 49, 0.18)); }
-.office-obj.drawn { filter: drop-shadow(0 3px 2px rgba(107, 63, 49, 0.18)); }
+/* 벽에 건 물건은 벽에 그림자가 비껴 지고, 바닥에 둔 물건은 바닥에 닿은 자리가 어둡다 */
+.office-obj, .office-obj.drawn { filter: none; }
+.office-obj.on-wall, .office-obj.on-wall.drawn { filter: drop-shadow(3px 5px 3px rgba(84, 42, 30, 0.34)); }
+.office-obj.on-floor::before, .office-desk::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  left: -6%;
+  bottom: -7%;
+  width: 128%;
+  height: 26%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(58, 28, 24, 0.6), rgba(58, 28, 24, 0.3) 45%, rgba(58, 28, 24, 0));
+}
+.office-desk::before { left: -4%; bottom: -8%; width: 114%; height: 34%; }
+/* 방에 드는 빛: 왼쪽 위에서 비껴 들어와 바닥에 떨어지고, 먼 구석은 어둡다 */
+.office { isolation: isolate; }
+.office-light { position: absolute; inset: 0; z-index: 4; border-radius: inherit; pointer-events: none; mix-blend-mode: multiply; background: radial-gradient(120% 110% at 30% 30%, #fff 38%, #ecd6cc 78%, #c9a8a4 100%); }
+.office-theme-office .office-light, .office-theme-cafe .office-light { background: linear-gradient(180deg, transparent 50%, rgba(120, 70, 58, 0.26) 57.5%, transparent 68%), radial-gradient(120% 110% at 30% 30%, #fff 38%, #ecd6cc 78%, #c9a8a4 100%); }
+.office-theme-garden .office-light, .office-theme-beach .office-light { background: radial-gradient(130% 120% at 78% 8%, #fff 45%, #e9dccf 82%, #cfc0c2 100%); }
+.office-theme-camp .office-light { background: radial-gradient(110% 110% at 78% 14%, #e6e2ff 20%, #b4acdc 75%, #9088c0 100%); }
+.office-theme-camp .office-light.fire { background: radial-gradient(38% 46% at 72% 78%, #fff 0, #ffe2b8 34%, rgba(255, 196, 140, 0) 100%), radial-gradient(110% 110% at 78% 14%, #e6e2ff 20%, #b4acdc 75%, #9088c0 100%); }
 
 /* 돈더미 */
 .mp { position: absolute; overflow: visible; pointer-events: none; }

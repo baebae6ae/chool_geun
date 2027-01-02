@@ -16,6 +16,7 @@ export const NEWS: { version: number; items: NewsItem[] }[] = [
     version: 14,
     items: [
       { icon: '📒', text: '앱을 깜빡한 출근일도 번 돈과 작업물이 기록돼요. 월급은 앱을 안 켜도 들어오니까요. 이벤트는 앱을 켠 날에만 만나요' },
+      { icon: '🕯️', text: '방에 진짜 빛이 들어요. 낮엔 햇살, 해 질 녘엔 노을, 밤엔 벽난로 불빛. 야경은 퇴근하고 보는 게 제맛이죠' },
     ],
   },
   {

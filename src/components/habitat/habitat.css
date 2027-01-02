@@ -431,11 +431,10 @@
 .house-wall.damask { background: url('../../assets/paint/wall-damask.webp') 0 0 / 52px 60px; }
 .house-wall.gold { background: url('../../assets/paint/wall-gold.webp') 0 0 / 52px 60px, linear-gradient(180deg, #fbe7b0, #f5d58a); }
 .house-wall.palace { background: url('../../assets/paint/wall-palace.webp') 0 0 / 52px 60px, linear-gradient(180deg, #f4dbe8, #e9c9f0 55%, #f7dd9a); }
-/* 벽에 고이는 빛과 창으로 드는 햇살 */
+/* 벽에 고이는 빛 (꾸미기 탭) */
 .wall-light { position: absolute; inset: 0 0 30px; z-index: 0; width: 100%; height: calc(100% - 30px); pointer-events: none; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme='light']) .wall-light { opacity: 0.45; } }
 :root[data-theme='dark'] .wall-light { opacity: 0.45; }
-.habitat-beam { position: absolute; top: 60px; z-index: 7; width: 214px; height: 172px; pointer-events: none; }
 .house-strip { position: absolute; left: 0; right: 0; z-index: 0; pointer-events: none; background: 0 0 / auto 100% repeat-x; }
 .house-pillar { position: absolute; top: 0; bottom: 26px; width: 28px; z-index: 0; pointer-events: none; background: center / 100% 100% no-repeat; }
 .house-fire { transform-origin: 0 100px; animation: house-fire 0.6s ease-in-out infinite alternate; }
@@ -479,3 +478,15 @@
 .pal-img .pal-blink { opacity: 0; animation: pal-blink 4.7s steps(1) infinite; }
 @keyframes pal-blink { 0%, 100% { opacity: 0; } 94% { opacity: 1; } 97.5% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .pal *, .pal-img .pal-blink { animation: none !important; } }
+
+/* ---------- 빛 (light.ts) ---------- */
+.room-light { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; }
+.room-light.shade { z-index: 0; }
+.room-light.map { z-index: 8; mix-blend-mode: multiply; }
+.room-light.glow { z-index: 8; mix-blend-mode: screen; }
+/* 벽난로 쪽 털에 묻는 불빛 (scripts/paint/rim.py). 방 밖에선 안 보인다 */
+.hs-rim { display: none; }
+.habitat.firelit .habitat-actor[data-fire='l'] .hs-rim.l,
+.habitat.firelit .habitat-actor[data-fire='r'] .hs-rim.r { display: inline; opacity: calc(var(--rim, 0) * var(--near, 0)); }
+/* 햄스터가 깔고 앉은 자리 */
+.actor-shade { position: absolute; left: 50%; width: 74px; height: 17px; margin-left: -37px; border-radius: 50%; background: radial-gradient(closest-side, rgba(34, 26, 58, 0.62), rgba(34, 26, 58, 0.34) 55%, rgba(34, 26, 58, 0)); pointer-events: none; }

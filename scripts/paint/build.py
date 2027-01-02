@@ -20,7 +20,7 @@ add('trim',(0,0,14,18),lambda c: trim(c,False)); add('trim-wave',(0,0,14,18),lam
 # 창문
 for k in SKY: add('sky-'+k,(0,0,86,58),lambda c,k=k: sky(c,k),org=(-5,-5)); add('hills-'+k,(0,34,86,24),lambda c,k=k: hills(c,k),org=(-5,-5))
 for n,a,b_ in(('day','#fff0b0','#ffd866'),('dawn','#ffe0a8','#ffc070'),('late','#ffdf98','#ffb850'),('sunset','#ffc88a','#ff9c50')): add('sun-'+n,(-22,-22,44,44),lambda c,a=a,b_=b_: sun(c,a,b_))
-add('moon',(-18,-18,36,36),moon); add('cloud1',(-16,-11,32,20),lambda c: cloud(c,80)); add('window',(114.14,18,114,88),window,org=(122.14,24)); add('beam',(-62,60,214,172),beam,px=1.5)
+add('moon',(-18,-18,36,36),moon); add('cloud1',(-16,-11,32,20),lambda c: cloud(c,80)); add('window',(114.14,18,114,88),window,org=(122.14,24))
 add('stained',(-44,28,88,63),stained); add('window-gold',(-54,18,108,82),gtrim)
 add('clock',(285,16,46,48),clock,org=(289.7,20),k=1/.9)
 # 액자·선반

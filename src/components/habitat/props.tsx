@@ -3,7 +3,7 @@ import type { SeasonId } from '../../domain/seasons';
 import type { CSSProperties } from 'react';
 import { spotsFor } from './brain';
 import type { Customization } from '../../domain/types';
-import { Art, artUrl } from '../Art';
+import { Art } from '../Art';
 import { ItemIcon } from '../ItemIcon';
 import { hasItemIcon } from '../itemIcons';
 
@@ -164,12 +164,6 @@ export function Window({ x, now }: { x: number; now: number }) {
   );
 }
 
-/** 창으로 들어오는 햇살 (해가 있을 때만) */
-export function Sunbeam({ x, now }: { x: number; now: number }) {
-  const sky = skyAt(hourOf(now));
-  return sky === 'night' ? null : <img className="habitat-beam" src={artUrl('beam')} style={{ left: x - 62 }} alt="" aria-hidden />;
-}
-
 export function WallClock({ x, now }: { x: number; now: number }) {
   const d = new Date(now);
   const m = d.getMinutes() + d.getSeconds() / 60;
@@ -236,10 +230,14 @@ function dodge(x: number, W: number): number {
   return x;
 }
 
+const hungPoints = (W: number): Pt[] => wirePoints(W, Math.max(6, Math.round(W / 46))).map(([x]) => { const k = dodge(x, W); return [k, wireY(k, W)]; });
+/** 밤에 빛나는 계절 장식(전구·호박등·등롱)의 자리 */
+export const seasonLights = (id: SeasonId, W: number): Pt[] =>
+  id === 'newyear' ? [] : hungPoints(W).filter(([x], i) => id === 'christmas' || (i % 2 === 0 && Math.abs(x - spotsFor(W).window) >= 52)).map(([x, y]) => [x, y + (id === 'christmas' ? 6 : 11)]);
+
 const CORD: Record<SeasonId, string> = { halloween: 'cord', newyear: 'cord', seollal: 'cord', christmas: 'cord-xmas' };
 export function SeasonDecor({ id, W }: { id: SeasonId; W: number }) {
-  const n = Math.max(6, Math.round(W / 46));
-  const pts = wirePoints(W, n).map(([x]) => { const k = dodge(x, W); return [k, wireY(k, W)] as Pt; });
+  const pts = hungPoints(W);
   const side = spotsFor(W).window - 104;
   // 큰 장식은 창문 뒤에 반쯤 가리느니 뺀다
   const hid = (x: number) => (id === 'halloween' || id === 'seollal') && Math.abs(x - spotsFor(W).window) < 52;

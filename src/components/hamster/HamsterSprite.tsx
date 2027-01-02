@@ -111,6 +111,9 @@ function Fur({ v, part }: { v: Look; part: PartId }) {
   return b && <image href={partUrl(v, part)} x={b[0]} y={b[1]} width={b[2]} height={b[3]} />;
 }
 
+/** 벽난로 쪽 털 가장자리에 묻는 불빛. 방(habitat.css)에서만 보인다 */
+const Rim = ({ part }: { part: 'body' | 'side' | 'loaf' }) => <><Art id={`rim-${part}-l`} className="hs-rim l" /><Art id={`rim-${part}-r`} className="hs-rim r" /></>;
+
 /** (x, y)를 축으로 움직이는 묶음 (움직임은 className의 CSS가 정한다) */
 function Swing({ cls, x, y, children }: { cls?: string; x: number; y: number; children: ReactNode }) {
   const style: CSSProperties = { transformBox: 'view-box', transformOrigin: `${x}px ${y}px` };
@@ -763,6 +766,7 @@ function FrontView({ v, action, custom, className, still }: { v: Look; action: F
           </g>
         )}
         <Wear id={custom.outfit} />
+        <Rim part="body" />
         <Foot v={v} x={46} y={107} />
         <Foot v={v} x={74} y={107} />
 
@@ -994,6 +998,7 @@ function SideView({ v, action, custom, className }: { v: Look; action: SideActio
         )}
 
         <Shell id={custom.outfit} view="side" />
+        <Rim part="side" />
         <g className="hs-blink"><Eye sp={sp} x={95} y={SFY - 1} /></g>
         <g transform={`translate(${bird ? 113.5 : 114} ${SFY + 3})`}><Nose sp={sp} side /></g>
         {!bird && <path d={`M113.6 ${SFY + 6.4} q-.6 2.4 -2.6 2.3 q-1.8 0 -2.2 -1.8`} fill="none" stroke={LINE_INK} strokeWidth="1.4" />}
@@ -1054,6 +1059,7 @@ function SleepView({ v, custom, className }: { v: Look; custom: Customization; c
         <Clad id={custom.outfit} uid={uid} view="loaf"><Fur v={v} part="loaf" /></Clad>
         <Shell id={custom.outfit} view="loaf" />
         <Art id={`loaf-${custom.outfit}`} />
+        <Rim part="loaf" />
         {sp === 'bird' && ([-1, 1] as const).map((s) => (
           <g key={s} transform={`translate(${70 + s * 45} 66) rotate(${-s * 14}) scale(.66)`}><Fur v={v} part="arm" /></g>
         ))}

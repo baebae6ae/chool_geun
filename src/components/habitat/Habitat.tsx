@@ -11,11 +11,11 @@ import { THING_ACTION, THING_LABEL, type Thing } from '../../domain/play';
 import type { RareId } from '../../domain/rare';
 import { Pals } from './Pals';
 import { RotLayer, rotLevel } from './RotLayer';
-import { artUrl } from '../Art';
-import { Bowl, DeskBack, DeskFront, Floor, Nest, SeasonDecor, Sunbeam, TodayItem, WallClock, Wheel, Window, type Trophy } from './props';
+import { Bowl, DeskBack, DeskFront, Floor, Nest, SeasonDecor, TodayItem, WallClock, Wheel, Window, type Trophy } from './props';
 import type { SeasonId } from '../../domain/seasons';
 import type { Vibe } from '../../domain/weekVibe';
 import { HouseDecor, HouseWall, LUX } from './House';
+import { rimPower, RoomLight } from './RoomLight';
 import './habitat.css';
 
 /** 방에 쌓이는 돈 */
@@ -203,7 +203,17 @@ export function Habitat({ custom, mood, name, now, fit = false, today = null, bu
   }, []);
 
   const placeActor = useCallback(() => {
-    if (actor.current) actor.current.style.transform = `translateX(${x.current - 46}px)`;
+    if (actor.current) {
+      actor.current.style.transform = `translateX(${x.current - 46}px)`;
+      // 벽난로 쪽 털이 밝다: 가까울수록 세게. 걷는 내내 다시 칠하지 않게 세기는 몇 단계로만 바꾼다
+      const s = spotsRef.current;
+      const d = x.current - ((s.wheel + 52 + s.bed - 46) / 2);
+      const near = `${Math.round(Math.max(0, 1 - Math.abs(d) / 260) * 5) / 5}`;
+      const side = near === '0' ? '' : (d > 0) === (viewRef.current.facing > 0) ? 'l' : 'r';
+      const el = actor.current;
+      if (el.dataset.fire !== side) el.dataset.fire = side;
+      if (el.style.getPropertyValue('--near') !== near) el.style.setProperty('--near', near);
+    }
     // 말풍선은 가구보다 앞 층에 따로 있어서 위치만 따라간다 (방 가장자리에선 안쪽으로)
     if (bubbleEl.current) {
       const W = spotsRef.current.W;
@@ -212,6 +222,9 @@ export function Habitat({ custom, mood, name, now, fit = false, today = null, bu
       bubbleEl.current.style.setProperty('--tail', `${Math.max(-80, Math.min(80, x.current - bx))}px`);
     }
   }, []);
+
+  // 제자리에서 돌아서도 불빛은 벽난로 쪽에 남는다
+  useLayoutEffect(placeActor, [view.facing, placeActor]);
 
   /** 지금 하던 일 + 남은 할 일을 저장 */
   const saveSnapshot = useCallback(() => {
@@ -517,6 +530,7 @@ export function Habitat({ custom, mood, name, now, fit = false, today = null, bu
   }, [reaction, inject]);
 
   const { pose, place, facing } = view;
+  const rim = rimPower(now, house);
   const onWheel = place === 'wheel';
   const hour = new Date(now).getHours();
   const label =
@@ -538,16 +552,16 @@ export function Habitat({ custom, mood, name, now, fit = false, today = null, bu
     <div className="habitat-wrap">
       <div className="habitat-frame" ref={frame}>
       <div
-        className={`habitat${overtimeOn ? ' rotting' : ''}${vibe ? ` vibe-${vibe}` : ''}`}
+        className={`habitat${rim ? ' firelit' : ''}${overtimeOn ? ' rotting' : ''}${vibe ? ` vibe-${vibe}` : ''}`}
         data-bg={custom.bg ?? 'default'}
         ref={box}
         style={{
+          ...({ '--rim': rim } as React.CSSProperties),
           ...(fit ? { width: W, height: BASE_H, margin: 0, transform: `scale(${zoom})`, transformOrigin: '0 0' } : null),
           ...(overtimeOn ? ({ '--rot': rotLevel(overtimeMin ?? 0) } as React.CSSProperties) : null),
         }}
       >
         <HouseWall level={house} />
-        <img className="wall-light" src={artUrl('wall-light')} alt="" aria-hidden />
         {season && <SeasonDecor id={season} W={W} />}
         {vibe && <div className={`vibe-tint vibe-tint-${vibe}`} aria-hidden />}
         {vibe === 'friday' && (
@@ -562,6 +576,7 @@ export function Habitat({ custom, mood, name, now, fit = false, today = null, bu
         <WallClock x={spots.desk} now={now} />
         <Floor />
         <HouseDecor level={house} spots={spots} />
+        <RoomLight spots={spots} now={now} level={house} laptop={!!custom.laptop} lit={IN_OFFICE.includes(mood)} rotting={overtimeOn} season={season ?? null} />
         <Wheel x={spots.wheel} layer="back" spinning={onWheel && pose.action === 'run'} dir={facing} gold={house >= LUX.goldWheel} />
         <Nest x={spots.bed} layer="back" royal={house >= LUX.royalBed} />
         <Bowl x={spots.bowl} gold={house >= LUX.goldBowl} />
@@ -593,6 +608,7 @@ export function Habitat({ custom, mood, name, now, fit = false, today = null, bu
           tabIndex={-1}
           aria-label={`${name || '햄스터'} 쓰다듬기`}
         >
+          {place !== 'floor' && <span className="actor-shade" style={{ bottom: liftOf(place) - 4 }} aria-hidden />}
           <div
             className="habitat-lift"
             ref={lift}
@@ -640,7 +656,6 @@ export function Habitat({ custom, mood, name, now, fit = false, today = null, bu
         {pile && <MoneyPile key={`f${pile.run}`} layer="front" x={spots.bed} earned={pile.earned} total={pile.total} seen={pile.seen} onTouch={onPile} />}
         <DeskFront x={spots.desk} custom={custom} mugTaken={place === 'desk' && pose.action === 'sip'} />
         <Wheel x={spots.wheel} layer="front" spinning={onWheel && pose.action === 'run'} dir={facing} gold={house >= LUX.goldWheel} />
-        <Sunbeam x={spots.window} now={now} />
         {!!custom.pals?.length && <Pals ids={custom.pals} W={W} />}
         {children}
         {mood === 'oneMore' && !children && <div className="habitat-speech">조금만 더...</div>}
