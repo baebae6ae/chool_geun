@@ -283,3 +283,115 @@
 .found p { margin: 2px 0 0; font-size: 0.9rem; word-break: keep-all; }
 @keyframes found-in { from { opacity: 0; transform: scale(0.5) rotate(-5deg); } }
 @keyframes found-hop { 0%, 46%, 100% { transform: none; } 8% { transform: scale(1.08, 0.88); } 22% { transform: translateY(-9px) scale(0.96, 1.05); } 36% { transform: scale(1.06, 0.92); } }
+
+/* ---------- 입력칸 (Field.tsx) ---------- */
+.field-box {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-width: 0;
+  height: 48px;
+  overflow: hidden;
+  border: 2px solid var(--pl-soft);
+  border-radius: 14px;
+  background: var(--card);
+  color: var(--ink);
+}
+.field-box:focus-within { border-color: var(--pl); }
+.field-box input,
+.form .field-box input {
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 0;
+  outline: 0;
+  background: none;
+  font: inherit;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: inherit;
+  -webkit-appearance: none;
+  appearance: none;
+}
+.field-box em { flex: none; padding-right: 14px; font-style: normal; font-size: 0.95rem; font-weight: 700; color: var(--ink-2); }
+.field-box input::-webkit-date-and-time-value { margin: 0; text-align: left; }
+/* 시계 그림 대신 칸 어디를 눌러도 시간을 고르게 */
+.field-box input::-webkit-calendar-picker-indicator { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; opacity: 0; }
+.form select, .settings .form > label > input[type='text'] { min-height: 48px; }
+.settings .form > label > input[type='text'] { padding: 0 14px; border-color: var(--pl-soft); border-radius: 14px; background: var(--card); }
+.form select {
+  padding: 0 38px 0 14px;
+  font-size: 1.05rem;
+  font-weight: 700;
+  -webkit-appearance: none;
+  appearance: none;
+  background: var(--card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1.5 1.5 6 6l4.5-4.5' fill='none' stroke='%23a9745c' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") right 14px center / 13px no-repeat;
+}
+
+/* ---------- 설정 ---------- */
+.settings, .cheer-sheet { word-break: keep-all; overflow-wrap: anywhere; }
+.settings p, .cheer-sheet p { text-wrap: pretty; }
+.settings .form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.settings .form .card-label { margin: 0 0 -4px; justify-self: start; }
+.settings .form label { margin: 0; gap: 6px; }
+.settings .form label small { font-size: 0.78rem; font-weight: 600; }
+.settings .form .row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.settings .form .field-box input, .settings .form > label > input[type='text'] { font-size: 1.05rem; font-weight: 700; }
+.settings .seg button { min-height: 42px; white-space: nowrap; }
+.settings .seg-label { margin: 0 0 -8px; font-size: 0.85rem; font-weight: 700; }
+.form-note, .card-note { margin: 0; font-size: 0.84rem; line-height: 1.5; color: var(--ink-2); }
+.net-box { gap: 10px; }
+.net-sum { display: grid; gap: 5px; margin: 0; padding: 11px 14px; border-radius: 14px; background: color-mix(in srgb, var(--card) 62%, transparent); font-size: 0.86rem; }
+.net-sum div, .hourly-sum { display: flex; justify-content: space-between; gap: 12px; white-space: nowrap; }
+.net-sum dt { color: var(--ink-2); }
+.net-sum dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; }
+.settings .net-opts summary { padding: 6px 0; }
+.settings .net-opts[open] { display: grid; gap: 12px; }
+.settings .net-opts .row { grid-template-columns: repeat(auto-fit, minmax(min(100%, 138px), 1fr)); }
+.hourly-sum { margin: 0; padding: 11px 14px; border-radius: 14px; background: color-mix(in srgb, var(--card) 62%, transparent); font-size: 0.9rem; color: var(--ink-2); }
+.hourly-sum b { color: var(--ink); }
+.switches { display: grid; border-block: 1.5px solid color-mix(in srgb, var(--pl-soft) 70%, transparent); }
+.settings .form .switch-row { flex-direction: row; align-items: center; justify-content: space-between; gap: 14px; min-height: 50px; padding: 8px 0; color: var(--ink); font-size: 0.95rem; line-height: 1.35; cursor: pointer; }
+.switches .switch-row + .switch-row { border-top: 1.5px solid color-mix(in srgb, var(--pl-soft) 70%, transparent); }
+.switch-row > span { flex: 1; min-width: 0; }
+.switch-row small { display: block; margin-top: 2px; color: var(--ink-2); }
+.switch-row input {
+  position: relative;
+  flex: none;
+  width: 48px;
+  height: 28px;
+  margin: 0;
+  border: 2px solid var(--pl);
+  border-radius: 99px;
+  background: var(--card);
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+  transition: background-color 0.18s ease;
+}
+.switch-row input::before { content: ''; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: var(--pl-soft); transition: transform 0.18s ease, background-color 0.18s ease; }
+.switch-row input:checked { background: #ffb27a; }
+.switch-row input:checked::before { background: #fffdf9; transform: translateX(20px); box-shadow: 0 0 0 1.5px #7b4b38; }
+.switch-row input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.settings .backup-card, .settings .cheer-card { display: grid; gap: 12px; }
+.settings :is(.backup-card, .cheer-card) .card-label { margin: 0; justify-self: start; }
+.settings .backup-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 130px), 1fr)); gap: 12px; }
+.settings .backup-actions.stack { grid-template-columns: minmax(0, 1fr); }
+.settings .cheer-card .chip-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 0; }
+.settings .backup-actions .btn, .settings .cheer-card .chip-btn { width: 100%; max-width: none; min-height: 48px; padding: 8px 10px; font-family: var(--jua); font-size: 1rem; font-weight: 400; }
+.app-info span { display: inline-block; }
+
+/* 버튼 글자는 낱글자로 쪼개지지 않는다. 짧은 버튼은 아예 줄을 바꾸지 않는다 */
+button { word-break: keep-all; }
+:is(.chip-btn, .mini-btn, .feed-go, .chat-btn, .msg-btn, .cheer-kinds .chip, .backup-actions .btn) { white-space: nowrap; }
+.chat-report, .shorts .shorts-report { max-width: 100%; word-break: keep-all; text-wrap: balance; }
+.cheer-kinds .chip { flex: none; }
+.cheer-field textarea { resize: none; }
+.cheer-copy, .toast { text-wrap: balance; word-break: keep-all; }
+.sheet p { word-break: keep-all; text-wrap: pretty; }
+.left-custom label { flex: 1 1 0; min-width: 0; }

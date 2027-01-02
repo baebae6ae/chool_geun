@@ -5,6 +5,7 @@ import { formatWon } from '../domain/records';
 import { hourlyWage, netOptionsOf, validateSchedule } from '../domain/schedule';
 import { estimateNet } from '../domain/tax';
 import type { Settings } from '../domain/types';
+import { NumberField, Switch, TimeField } from '../components/Field';
 import { TabIcon } from '../components/TabIcon';
 import { ContactLink } from '../components/ContactLink';
 import { openSheet } from '../sheets';
@@ -94,86 +95,54 @@ export function SettingsForm({ initial, onSave, onCancel, onReset }: Props) {
         {annual ? (
           <>
             <label>
-              연봉 (세전, 원)
-              <input
-                type="number"
-                inputMode="numeric"
-                min={0}
-                value={s.annualSalary || ''}
-                onChange={(e) => setPay('annualSalary', Number(e.target.value))}
-                required
-              />
+              세전 연봉
+              <NumberField value={s.annualSalary ?? 0} onChange={(v) => setPay('annualSalary', v)} unit="원" required />
             </label>
             {(s.annualSalary ?? 0) > 0 && (
               <div className="net-box">
                 <label>
-                  예상 세후 월급 {s.netOverride != null && <span className="muted small">(직접 입력)</span>}
-                  <input
-                    type="number"
-                    inputMode="numeric"
-                    min={0}
-                    value={s.netOverride ?? est.netMonthly}
-                    onChange={(e) => set('netOverride', Number(e.target.value) || null)}
-                  />
+                  <span>예상 세후 월급{s.netOverride != null && <small> 직접 입력함</small>}</span>
+                  <NumberField value={s.netOverride ?? est.netMonthly} onChange={(v) => set('netOverride', v || null)} unit="원" />
                 </label>
-                <p className="muted small">
-                  세전 월 {formatWon(est.grossMonthly)} − 4대보험 {formatWon(est.pension + est.health + est.care + est.employment)} − 소득세{' '}
-                  {formatWon(est.incomeTax + est.localTax)}. 참고용 추정치라 명세서와 다를 수 있어요. 다르면 숫자를 직접 고쳐도 돼요.
-                  {s.netOverride != null && (
-                    <>
-                      {' '}
-                      <button type="button" className="link-btn" onClick={() => set('netOverride', null)}>
-                        자동 계산으로 되돌리기
-                      </button>
-                    </>
+                <dl className="net-sum">
+                  <div><dt>세전 월급</dt><dd>{formatWon(est.grossMonthly)}</dd></div>
+                  <div><dt>4대보험</dt><dd>− {formatWon(est.pension + est.health + est.care + est.employment)}</dd></div>
+                  <div><dt>소득세</dt><dd>− {formatWon(est.incomeTax + est.localTax)}</dd></div>
+                </dl>
+                <p className="form-note">
+                  {s.netOverride != null ? (
+                    <button type="button" className="link-btn" onClick={() => set('netOverride', null)}>
+                      자동 계산으로 되돌리기
+                    </button>
+                  ) : (
+                    '어림한 값이에요. 명세서와 다르면 세후 월급을 직접 고쳐 주세요.'
                   )}
                 </p>
                 <details className="net-opts">
                   <summary>계산 조건</summary>
-                  <label>
-                    부양가족 수 (본인 포함)
-                    <input
-                      type="number"
-                      inputMode="numeric"
-                      min={1}
-                      max={11}
-                      value={s.dependents ?? 1}
-                      onChange={(e) => setPay('dependents', Math.max(1, Number(e.target.value) || 1))}
-                    />
-                  </label>
-                  <label>
-                    월 비과세 식대 (원)
-                    <input
-                      type="number"
-                      inputMode="numeric"
-                      min={0}
-                      value={s.mealAllowance ?? 200_000}
-                      onChange={(e) => setPay('mealAllowance', Math.max(0, Number(e.target.value) || 0))}
-                    />
-                  </label>
-                  <label className="toggle">
-                    <input
-                      type="checkbox"
-                      checked={s.severanceIncluded ?? false}
-                      onChange={(e) => setPay('severanceIncluded', e.target.checked)}
-                    />
-                    연봉에 퇴직금이 포함돼 있어요 (13으로 나눠요)
-                  </label>
+                  <div className="row">
+                    <label>
+                      부양가족 (나 포함)
+                      <select value={s.dependents ?? 1} onChange={(e) => setPay('dependents', Number(e.target.value))}>
+                        {Array.from({ length: 11 }, (_, i) => (
+                          <option key={i} value={i + 1}>{i + 1}명</option>
+                        ))}
+                      </select>
+                    </label>
+                    <label>
+                      월 비과세 식대
+                      <NumberField value={s.mealAllowance ?? 200_000} onChange={(v) => setPay('mealAllowance', v)} unit="원" />
+                    </label>
+                  </div>
+                  <Switch on={s.severanceIncluded ?? false} onChange={(v) => setPay('severanceIncluded', v)} label="연봉에 퇴직금 포함" note="연봉을 13으로 나눠 계산해요" />
                 </details>
               </div>
             )}
           </>
         ) : (
           <label>
-            월급 (세후, 원)
-            <input
-              type="number"
-              inputMode="numeric"
-              min={0}
-              value={s.salary || ''}
-              onChange={(e) => set('salary', Number(e.target.value))}
-              required
-            />
+            세후 월급
+            <NumberField value={s.salary} onChange={(v) => set('salary', v)} unit="원" required />
           </label>
         )}
         <label>
@@ -187,21 +156,21 @@ export function SettingsForm({ initial, onSave, onCancel, onReset }: Props) {
         <div className="row">
           <label>
             출근시간
-            <input type="time" value={s.workStart} onChange={(e) => set('workStart', e.target.value)} required />
+            <TimeField value={s.workStart} onChange={(v) => set('workStart', v)} required />
           </label>
           <label>
             퇴근시간
-            <input type="time" value={s.workEnd} onChange={(e) => set('workEnd', e.target.value)} required />
+            <TimeField value={s.workEnd} onChange={(v) => set('workEnd', v)} required />
           </label>
         </div>
         <div className="row">
           <label>
             점심 시작
-            <input type="time" value={s.lunchStart} onChange={(e) => set('lunchStart', e.target.value)} required />
+            <TimeField value={s.lunchStart} onChange={(v) => set('lunchStart', v)} required />
           </label>
           <label>
             점심 끝
-            <input type="time" value={s.lunchEnd} onChange={(e) => set('lunchEnd', e.target.value)} required />
+            <TimeField value={s.lunchEnd} onChange={(v) => set('lunchEnd', v)} required />
           </label>
         </div>
       </section>
@@ -213,54 +182,35 @@ export function SettingsForm({ initial, onSave, onCancel, onReset }: Props) {
           <input type="text" maxLength={10} value={s.hamsterName} onChange={(e) => set('hamsterName', e.target.value)} />
         </label>
         <label>
-          월 근무일수
-          <input
-            type="number"
-            inputMode="numeric"
-            min={1}
-            max={31}
-            value={s.monthWorkDays || ''}
-            onChange={(e) => set('monthWorkDays', Number(e.target.value))}
-          />
+          한 달 근무일수
+          <NumberField value={s.monthWorkDays} onChange={(v) => set('monthWorkDays', v)} unit="일" max={31} required />
         </label>
-        <label className="toggle">
-          <input type="checkbox" checked={s.weekendWork} onChange={(e) => set('weekendWork', e.target.checked)} />
-          주말에도 근무해요
-        </label>
-        <label className="toggle">
-          <input type="checkbox" checked={s.holidaysOff !== false} onChange={(e) => set('holidaysOff', e.target.checked)} />
-          공휴일(설·추석·대체공휴일 등)엔 쉬어요
-        </label>
-        {annual && (
-          <label className="toggle">
-            <input type="checkbox" checked={s.showGross ?? false} onChange={(e) => set('showGross', e.target.checked)} />
-            번 돈을 세전 금액으로 보기
-          </label>
-        )}
-        <label className="toggle">
-          <input type="checkbox" checked={s.notifications} onChange={(e) => set('notifications', e.target.checked)} />
-          알림 받기 (출근·가챠·퇴근, 하루 최대 3회)
-        </label>
-        <div className="seg-label">야근하면 어떻게 계산할까요? (참고용)</div>
+        <div className="switches">
+          <Switch on={s.weekendWork} onChange={(v) => set('weekendWork', v)} label="주말에도 근무해요" />
+          <Switch on={s.holidaysOff !== false} onChange={(v) => set('holidaysOff', v)} label="공휴일엔 쉬어요" note="설·추석·대체공휴일도 포함돼요" />
+          {annual && <Switch on={s.showGross ?? false} onChange={(v) => set('showGross', v)} label="번 돈을 세전 금액으로 보기" />}
+          <Switch on={s.notifications} onChange={(v) => set('notifications', v)} label="알림 받기" note="출근·이벤트·퇴근, 하루 최대 3번" />
+          <Switch on={s.askLeftTime !== false} onChange={(v) => set('askLeftTime', v)} label="아침에 어제 퇴근 시각 보여 주기" note="야근했으면 바로 고칠 수 있어요" />
+        </div>
+        <div className="seg-label">야근하면 어떻게 계산할까요?</div>
         <div className="seg" role="radiogroup" aria-label="야근 수당 방식">
           <button type="button" role="radio" aria-checked={s.wageType !== 'inclusive'} className={s.wageType !== 'inclusive' ? 'on' : ''} onClick={() => set('wageType', 'overtime')}>
-            수당 지급 (1.5배)
+            수당 1.5배
           </button>
           <button type="button" role="radio" aria-checked={s.wageType === 'inclusive'} className={s.wageType === 'inclusive' ? 'on' : ''} onClick={() => set('wageType', 'inclusive')}>
             포괄임금제
           </button>
         </div>
-        <p className="muted small">
+        <p className="form-note">
           {s.wageType === 'inclusive'
-            ? '야근 수당이 따로 없으니, 야근한 시간만큼 "벌었어야 할 돈"(시급×1.5)을 따로 쌓아 둘게요.'
-            : '야근한 시간만큼 시급×1.5배가 오늘 번 돈에 더해져요. 실제 급여와 다를 수 있는 참고용 계산이에요.'}
+            ? '야근 수당이 따로 없으니, 벌었어야 할 돈(시급×1.5)을 따로 쌓아 둘게요.'
+            : '야근한 만큼 시급의 1.5배가 오늘 번 돈에 더해져요. 실제 급여와 다를 수 있어요.'}
         </p>
-        <label className="toggle">
-          <input type="checkbox" checked={s.askLeftTime !== false} onChange={(e) => set('askLeftTime', e.target.checked)} />
-          다음 날 아침 홈에 "어제 몇 시 퇴근" 보여 주기 (야근했으면 바로 고치기)
-        </label>
         {hourly > 0 && Number.isFinite(hourly) && (
-          <p className="muted small">시간당 급여 약 {formatWon(Math.round(hourly))} ({annual ? (s.showGross ? '세전' : '세후') + ' ' : ''}월급 ÷ 월 근무시간)</p>
+          <p className="hourly-sum">
+            <span>{annual ? (s.showGross ? '세전 ' : '세후 ') : ''}시급</span>
+            <b>{formatWon(Math.round(hourly))}</b>
+          </p>
         )}
       </section>
 
@@ -273,7 +223,7 @@ export function SettingsForm({ initial, onSave, onCancel, onReset }: Props) {
 
       <section className="card cheer-card">
         <div className="card-label">📮 제보 · ☕ 응원</div>
-        <p className="muted small">겪은 썰이나 어이없는 대화를 보내 주시면 각색해서 앱에 실어 드려요. 재밌게 쓰고 계시다면 개발자를 응원해 주세요!</p>
+        <p className="card-note">겪은 썰이나 어이없는 대화를 보내 주시면 각색해서 앱에 실어 드려요. 재밌게 쓰고 계시다면 개발자를 응원해 주세요!</p>
         <div className="chip-row">
           <button type="button" className="chip-btn" onClick={() => openSheet('report')}>
             📮 제보하기
@@ -286,7 +236,7 @@ export function SettingsForm({ initial, onSave, onCancel, onReset }: Props) {
 
       <footer className="app-info">
         <p>
-          모든 기록은 이 기기 안에만 저장되고 어디로도 전송되지 않아요.
+          <span>모든 기록은 이 기기 안에만 저장되고</span> <span>어디로도 전송되지 않아요.</span>
           <br />
           <a href={PRIVACY_URL} target="_blank" rel="noopener noreferrer">
             개인정보처리방침
@@ -323,8 +273,8 @@ function WidgetCard() {
   return (
     <section className="card backup-card">
       <div className="card-label">홈 화면 위젯</div>
-      <p className="muted small">앱을 열지 않아도 퇴근까지 남은 시간과 오늘 번 돈, 햄스터의 모습을 홈 화면에서 볼 수 있어요. 누르면 앱이 열려요.</p>
-      <div className="backup-actions">
+      <p className="card-note">앱을 열지 않아도 퇴근까지 남은 시간과 오늘 번 돈, 햄스터의 모습을 홈 화면에서 볼 수 있어요. 누르면 앱이 열려요.</p>
+      <div className="backup-actions stack">
         <button type="button" className="btn" onClick={() => add('wide')}>
           ⏱️ 카운트다운 (가로 4칸)
         </button>
@@ -333,7 +283,7 @@ function WidgetCard() {
         </button>
       </div>
       {msg && (
-        <p className="muted small" role="status">
+        <p className="card-note" role="status">
           {msg}
         </p>
       )}
@@ -368,21 +318,21 @@ function BackupCard() {
   return (
     <section className="card backup-card">
       <div className="card-label">백업</div>
-      <p className="muted small">
-        기록은 이 기기에만 저장돼서, 폰을 바꾸거나 브라우저 데이터를 지우면 사라져요. 파일로 저장해 두면 언제든 되살릴 수 있어요.
-        {last ? ` 마지막 백업: ${new Date(last).toLocaleDateString('ko-KR')}` : ' 아직 백업한 적이 없어요.'}
+      <p className="card-note">
+        기록은 이 기기에만 있어서, 폰을 바꾸거나 브라우저 데이터를 지우면 사라져요. 파일로 저장해 두면 언제든 되살릴 수 있어요.
       </p>
+      <p className="card-note"><b>{last ? `마지막 백업 ${new Date(last).toLocaleDateString('ko-KR')}` : '아직 백업한 적이 없어요'}</b></p>
       <div className="backup-actions">
         <button type="button" className="btn" onClick={save}>
-          📤 백업 저장
+          📤 저장하기
         </button>
         <button type="button" className="btn" onClick={() => pick.current?.click()}>
-          📥 백업 불러오기
+          📥 불러오기
         </button>
         <input ref={pick} type="file" accept="application/json,.json" hidden onChange={(e) => load(e.target.files?.[0])} />
       </div>
       {msg && (
-        <p className={msg.ok ? 'muted small' : 'error'} role={msg.ok ? 'status' : 'alert'}>
+        <p className={msg.ok ? 'card-note' : 'error'} role={msg.ok ? 'status' : 'alert'}>
           {msg.text}
         </p>
       )}

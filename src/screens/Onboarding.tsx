@@ -1,4 +1,5 @@
 /** 처음 온 사람: 한 화면에 하나씩만 묻는다 (친구 → 월급 → 시간). 나머지는 기본값으로 두고 설정에서 고친다 */
+import { TimeField } from '../components/Field';
 import { useRef, useState, type CSSProperties } from 'react';
 import { loadBackupFile } from '../backup';
 import { useBackHandler } from '../backStack';
@@ -68,7 +69,7 @@ export function Onboarding({ custom: initial, onStart }: { custom: Customization
   const time = (k: 'workStart' | 'workEnd' | 'lunchStart' | 'lunchEnd', label: string) => (
     <label>
       {label}
-      <input type="time" value={s[k]} onChange={(e) => set({ [k]: e.target.value })} required />
+      <TimeField value={s[k]} onChange={(v) => set({ [k]: v })} required />
     </label>
   );
   const action: FrontAction = step === 0 ? 'wave' : 'idle';

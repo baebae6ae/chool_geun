@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { TimeField } from './Field';
 import { toMinutes } from '../domain/date';
 import { useBackHandler } from '../backStack';
 
@@ -41,7 +42,7 @@ export function LeftSheet({ when, workEnd, onPick, onLater }: Props) {
         <div className="left-custom">
           <label>
             직접 입력
-            <input type="time" value={custom} onChange={(e) => setCustom(e.target.value)} />
+            <TimeField value={custom} onChange={setCustom} />
           </label>
           <button type="button" className="btn" disabled={!custom} onClick={() => onPick(custom)}>
             이 시각에 퇴근했어요
